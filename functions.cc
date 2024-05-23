@@ -37,6 +37,13 @@ ROOT::RVec<float> smoothBFlav(const ROOT::RVec<float> jetpt, float ptmin, float 
   return x*wploose*scale_loose + (1-x)*wpmedium;
 }
 
+ROOT::RVec<bool> isLoose( const ROOT::RVec<float>& miniPFRelIso_all, const ROOT::RVec<float>& sip3d,
+                          const ROOT::RVec<int>& pdgId, const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& looseId)
+{
+  return (miniPFRelIso_all<0.4) & (sip3d < 8) & ( (abs(pdgId) != 11) || (lostHits<=1)) & ( (abs(pdgId) != 13) || (looseId!=0));
+}
+
+
 ROOT::RVec<bool> isFO_TTH( const ROOT::RVec<float>& conePt, const ROOT::RVec<float>& jetBTagDeepFlav,
                            const ROOT::RVec<int>& pdgId, const ROOT::RVec<bool>& ttH_idEmu_cuts_E3,
                            const ROOT::RVec<float>& mvaTTHUL, const ROOT::RVec<float>& pt,

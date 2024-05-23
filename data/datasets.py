@@ -1,11 +1,11 @@
 import ROOT 
 import CMGRDF
-from CMGRDF import Cut, AddWeight, Data, DataSample, MCSample, DataDrivenSample, Process
+from CMGRDF import Cut, AddWeight, Data, DataSample, MCSample, DataDrivenSample, Process, Define
 from utils.dataDriven import FlipRateDefine, FakeRateDefine
 
 P0 ="/eos/cms/store/user/sesanche/NanoTrees_UL_v2_060422_newfts_skim2lss/"
 P = P0 + "/{era}/{name}.root"
-PFs   = [ P0 + f"/{{era}}/{friend}/{{name}}_Friend.root" for friend in [ '1_recl'  ]]
+PFs   = [ ] 
 PMCs = [ P0 + f"/{{era}}/{friend}/{{name}}_Friend.root" for friend in [ '0_jmeUnc_v1', '2_btagSF_fixedWP', '2_scalefactors_lep'] ]
 
 data_2lss=[]
@@ -31,13 +31,27 @@ data_samples['2016APV']= [f"{pd}_Run2016{era}_HIPM_UL16" for pd in ["DoubleEG", 
 
 conversion_samples=["TTGJets", "TGJets_lep", "WGToLNuG", "ZGTo2LG", "DYJetsToLL_M50", "DYJetsToLL_M10to50_LO"]
 
-flipSign=CMGRDF.modifiers.Replace( Cut("opposite-sign", "LepGood_charge[iLepFO_Recl[0]]*LepGood_charge[iLepFO_Recl[1]] < 0"), name='same-sign')
+flipSign=CMGRDF.modifiers.Replace( Cut("opposite-sign", "LepFO_charge[0]*LepFO_charge[1] < 0"), name='same-sign')
 
-applRegion_2lss=CMGRDF.modifiers.Replace( Cut("application_region", "!(LepGood_isLepTight_Recl[iLepFO_Recl[0]] && LepGood_isLepTight_Recl[iLepFO_Recl[1]])"), name="TT")
-applRegion_3l  =CMGRDF.modifiers.Replace( Cut("application_region", "!(LepGood_isLepTight_Recl[iLepFO_Recl[0]] && LepGood_isLepTight_Recl[iLepFO_Recl[1]] && LepGood_isLepTight_Recl[iLepFO_Recl[2]])"), name="TTT")
+applRegion_2lss=CMGRDF.modifiers.Replace( Cut("application_region", "!(LepFO_isTight[0] && LepFO_isTight[1])"), name="TT")
+applRegion_3l  =CMGRDF.modifiers.Replace( Cut("application_region", "!(LepFO_isTight[0] && LepFO_isTight[1] && LepFO_isTight[2])"), name="TTT")
 negativeWeight=CMGRDF.modifiers.Append( AddWeight("negWeight", "-1", onData=False, onDataDriven=False, onMC=True))
 
+
+lepton_gen_flags = [
+    Define( "LepFO_isMatchRightCharge", "(LepFO_genPartFlav==1) | (LepFO_genPartFlav == 15)" ),# to do charge match
+    Define( "LepFO_mcMatchId", "(LepFO_genPartFlav==1) | (LepFO_genPartFlav == 15)"),
+    Define( "LepFO_mcPromptGamma", "LepFO_genPartFlav==22"),
+]
+
+prompt_2lss_selection = CMGRDF.modifiers.Append( lepton_gen_flags + [Cut("gen_prompt_2lss", "(LepFO_isMatchRightCharge[0]!=0) && (LepFO_isMatchRightCharge[1]!=0)")])
+prompt_3l_selection   = CMGRDF.modifiers.Append( lepton_gen_flags + [Cut("gen_prompt_3l"  , "(LepFO_mcMatchId[0]!=0) && (LepFO_mcMatchId[1]!=0)  && (LepFO_mcMatchId[2]!=0)")])
+conv_2lss_selection = CMGRDF.modifiers.Append( lepton_gen_flags + [Cut("gen_conv_2lss", "(LepFO_mcPromptGamma[0]==1) | (LepFO_mcPromptGamma[1]==1)")])
+conv_3l_selection   = CMGRDF.modifiers.Append( lepton_gen_flags + [Cut("gen_conv_3l"  , "(LepFO_mcPromptGamma[0]==1) | (LepFO_mcPromptGamma[1]==1) | (LepFO_mcPromptGamma[2]==1)")])
+
+
 for era in '2018', '2017', '2016', '2016APV':
+
     data_2lss.append( Data( [ DataSample( sample, P, friends=PFs, eras=[era] ) for sample in data_samples[era]]))
     data_3l  .append( Data( [ DataSample( sample, P, friends=PFs, eras=[era] ) for sample in data_samples[era]]))
 
@@ -53,8 +67,8 @@ for era in '2018', '2017', '2016', '2016APV':
     prompt_sub_2lss=[]; prompt_sub_3l=[]
     for proc in prompt_processes:
         for sample in prompt_processes[proc][0]:
-            prompt_sub_2lss.append( MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], genWeightName="genWeight*(LepGood_isMatchRightCharge[iLepFO_Recl[0]] && LepGood_isMatchRightCharge[iLepFO_Recl[1]])", hooks=[applRegion_2lss,fakeRate_2lss,fakeRateWeight_2lss,negativeWeight], genSumWeightName=sample[2] if len(sample) ==3 else "_auto_") )
-            prompt_sub_3l  .append( MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], genWeightName="genWeight*(LepGood_mcMatchId[iLepFO_Recl[0]]!=0 && LepGood_mcMatchId[iLepFO_Recl[1]]!=0 && LepGood_mcMatchId[iLepFO_Recl[2]]!=0)", hooks=[applRegion_3l,fakeRate_3l,fakeRateWeight_3l,negativeWeight], genSumWeightName=sample[2] if len(sample) ==3 else "_auto_") )
+            prompt_sub_2lss.append( MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], hooks=[applRegion_2lss,fakeRate_2lss,fakeRateWeight_2lss,negativeWeight, prompt_2lss_selection], genSumWeightName=sample[2] if len(sample) ==3 else "_auto_") )
+            prompt_sub_3l  .append( MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], hooks=[applRegion_3l,fakeRate_3l,fakeRateWeight_3l,negativeWeight, prompt_3l_selection], genSumWeightName=sample[2] if len(sample) ==3 else "_auto_") )
 
 
     data_2lss.append( Process( "Fakes",
@@ -64,12 +78,11 @@ for era in '2018', '2017', '2016', '2016APV':
 
 
 
-data_2lss.append( Process( "Conversions", [MCSample(sample,  P, friends=PFs+PMCs, xsec="xsec", eras=[era], genWeightName="genWeight*(((LepGood_mcMatchId[iLepFO_Recl[0]]==0 && LepGood_mcPromptGamma[iLepFO_Recl[0]]==1) || (LepGood_mcMatchId[iLepFO_Recl[1]]==0 && LepGood_mcPromptGamma[iLepFO_Recl[1]]==1)))") for sample in conversion_samples], fillColor=ROOT.kOrange))
-data_3l  .append( Process( "Conversions", [MCSample(sample,  P, friends=PFs+PMCs, xsec="xsec", eras=[era], genWeightName="genWeight*((LepGood_mcMatchId[iLepFO_Recl[0]]==0 && LepGood_mcPromptGamma[iLepFO_Recl[0]]==1) || (LepGood_mcMatchId[iLepFO_Recl[1]]==0 && LepGood_mcPromptGamma[iLepFO_Recl[1]]==1) || (LepGood_mcMatchId[iLepFO_Recl[2]]==0 && LepGood_mcPromptGamma[iLepFO_Recl[2]]==1))") for sample in conversion_samples], fillColor=ROOT.kOrange))
+    data_2lss.append( Process( "Conversions", [MCSample(sample,  P, friends=PFs+PMCs, xsec="xsec", eras=[era], hooks=[conv_2lss_selection]) for sample in conversion_samples], fillColor=ROOT.kOrange))
+    data_3l  .append( Process( "Conversions", [MCSample(sample,  P, friends=PFs+PMCs, xsec="xsec", eras=[era], hooks=[conv_3l_selection])   for sample in conversion_samples], fillColor=ROOT.kOrange))
 
 
-
-for proc in prompt_processes:
-    data_2lss.append( Process( proc, [MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], genWeightName="genWeight*(LepGood_isMatchRightCharge[iLepFO_Recl[0]] && LepGood_isMatchRightCharge[iLepFO_Recl[1]])", genSumWeightName=sample[2] if len(sample) ==3 else "_auto_") for sample in prompt_processes[proc][0]], fillColor=prompt_processes[proc][1]))
-    data_3l  .append( Process( proc, [MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], genWeightName="genWeight*(LepGood_mcMatchId[iLepFO_Recl[0]]!=0 && LepGood_mcMatchId[iLepFO_Recl[1]]!=0 && LepGood_mcMatchId[iLepFO_Recl[2]]!=0)", genSumWeightName=sample[2] if len(sample) ==3 else "_auto_") for sample in prompt_processes[proc][0]], fillColor=prompt_processes[proc][1])) 
+    for proc in prompt_processes:
+        data_2lss.append( Process( proc, [MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], hooks=[prompt_2lss_selection], genSumWeightName=sample[2] if len(sample) ==3 else "_auto_") for sample in prompt_processes[proc][0]], fillColor=prompt_processes[proc][1]))
+        data_3l  .append( Process( proc, [MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], hooks=[prompt_3l_selection]  , genSumWeightName=sample[2] if len(sample) ==3 else "_auto_") for sample in prompt_processes[proc][0]], fillColor=prompt_processes[proc][1])) 
 

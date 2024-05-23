@@ -8,7 +8,7 @@ from CMGRDF.cms.eras import run2eras
 class FlipRateDefine( Define ):
     def __init__(self, era, **options):
         super().__init__( "flip_rate_weight",
-                          f"flip_weight_{era}( LepGood_pt[ iLepFO_Recl[0]], LepGood_eta[ iLepFO_Recl[0]], LepGood_pdgId[ iLepFO_Recl[0]], LepGood_conePt[ iLepFO_Recl[1]], LepGood_eta[ iLepFO_Recl[1]], LepGood_pdgId[ iLepFO_Recl[1]])",
+                          f"flip_weight_{era}( LepFO_pt[0], LepFO_eta[0], LepFO_pdgId[0], LepFO_conePt[1], LepFO_eta[1], LepFO_pdgId[1])",
                           onData=False, onDataDriven=True, **options)
         self.era=era
         self._init = False
@@ -46,7 +46,7 @@ class FlipRateDefine( Define ):
 class FakeRateDefine( Define ):
     def __init__(self, era, nlep, doSyst, **options):
         super().__init__( f"fake_rate_weight_{nlep}l",
-                          f"fake_rate_weight_{nlep}l_{era}(" + ",".join( [f" LepGood_conePt[ iLepFO_Recl[{i}]], LepGood_eta[ iLepFO_Recl[{i}]], LepGood_pdgId[ iLepFO_Recl[{i}]], LepGood_isLepTight_Recl[ iLepFO_Recl[{i}]] " for i in range(nlep)] ) + ")",
+                          f"fake_rate_weight_{nlep}l_{era}(" + ",".join( [f" LepFO_conePt[{i}], LepFO_eta[{i}], LepFO_pdgId[{i}], LepFO_isTight[{i}] " for i in range(nlep)] ) + ")",
                           onData=False, onDataDriven=True, onMC=True, **options)
         self.era=era if '2016' not in era else "2016APV_2016"
         self._init = False
