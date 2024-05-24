@@ -42,8 +42,6 @@ cuts_2lss = Flow("SR_2lss",
                  Cut("TT", " LepFO_isTight[0] && LepFO_isTight[1]"),
                  Cut("exclusive", " nLepTight<=2"),
                  Cut("same-sign", "LepFO_charge[0]*LepFO_charge[1] > 0") ,
-                 tau_selection,
-                 jet_selection,
                  Define( "zee_veto", zee_veto),
                  Cut("Zee_veto", "zee_veto"),
                  Cut("metLDee", "abs(LepFO_pdgId[0])!=11 || abs(LepFO_pdgId[1]) != 11 || MET_pt > 30"),
@@ -52,6 +50,9 @@ cuts_2lss = Flow("SR_2lss",
                  Cut("Z_veto", "abs(mZ1_FO-91.2)>10"),
                  Cut("eleID", "(abs(LepFO_pdgId[0])!=11 || (LepFO_convVeto[0] && LepFO_lostHits[0]==0 && LepFO_tightCharge[0]>=2)) && (abs(LepFO_pdgId[1])!=11 || (LepFO_convVeto[1] && LepFO_lostHits[1]==0 && LepFO_tightCharge[1]>=2))"), 
                  Cut("muTightCharge", " (abs(LepFO_pdgId[0])!=13 || LepFO_tightCharge[1]>=1) && (abs(LepFO_pdgId[1])!=13 || LepFO_tightCharge[1]>=1)"),
+                 tau_selection,
+                 jet_selection,
+
                  
 )
 
