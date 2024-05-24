@@ -1,0 +1,38 @@
+import CMGRDF
+
+from CMGRDF import *
+from data.btagWPs import _btagWPs
+from CMGRDF.collectionUtils import DefineMinMass, DefineSkimmedCollection, DefineP4
+
+run2eras=[ "2016APV", "2016", "2017", "2018"]
+
+lepton_selection = [
+    [Define( "bTagCut_loose" , "%f"%_btagWPs[f"DeepFlav_UL{era}_L"][1], eras=[era]) for era in run2eras],
+    [Define( "bTagCut_medium", "%f"%_btagWPs[f"DeepFlav_UL{era}_M"][1], eras=[era]) for era in run2eras],
+    Define(  "LepGood_conePt", "conept_TTH( LepGood_pdgId, LepGood_mediumId, LepGood_mvaTTHUL, LepGood_jetRelIso, LepGood_pt)"),
+    Define(  "LepGood_ttH_idEmu_cuts_E3", "ttH_idEmu_cuts_E3( LepGood_pdgId, LepGood_hoe, LepGood_eta, LepGood_deltaEtaSC,LepGood_eInvMinusPInv,LepGood_sieie )"),
+    Define(  "LepGood_isLoose", "isLoose( LepGood_miniPFRelIso_all, LepGood_sip3d, LepGood_pdgId, LepGood_lostHits, LepGood_looseId)"),
+    Define(  "LepGood_isFO", "(LepGood_isLoose) & (isFO_TTH( LepGood_conePt, LepGood_jetBTagDeepFlav, LepGood_pdgId, LepGood_ttH_idEmu_cuts_E3, LepGood_mvaTTHUL, LepGood_pt, LepGood_jetRelIso, LepGood_mvaFall17V2noIso_WP90, bTagCut_loose, bTagCut_medium))"),
+    Define(  "LepGood_isTight", "isTight( LepGood_isFO, LepGood_pdgId, LepGood_mediumId, LepGood_mvaTTHUL)"),
+    DefineSkimmedCollection( "LepFO", "LepGood", mask="LepGood_isFO", members=( 'conePt',  'eta', 'phi','jetIdx', 'pdgId', 'convVeto', 'isTight','charge', 'lostHits', 'tightCharge', 'pt', 'mass'), optMembers=['genPartFlav', 'genPartIdx']),
+    DefineP4("LepFO"),
+    DefineMinMass("minMllFO", "LepFO"),
+    Define(  "nLepTight", "Sum(LepFO_isTight > 0)")
+    
+]
+
+tau_selection=[
+    [Define(f"LepLooseForTauCleaning_{x}", f"LepGood_{x}[(LepGood_miniPFRelIso_all < 0.4) & (LepGood_sip3d < 8) & ((abs(LepGood_pdgId)!=11) | (LepGood_lostHits<=1)) & ((abs(LepGood_pdgId)!=13) or (LepGood_looseId != 0))]") for x in [ 'eta', 'phi']],
+    Define("Tau_isClean", "cleanByDR(Tau_eta, Tau_phi, LepLooseForTauCleaning_eta, LepLooseForTauCleaning_phi,0.3)"),
+    Define("Tau_isSelFO", "(Tau_pt > 20) & (abs(Tau_eta) < 2.3) & (abs(Tau_dxy) < 1000) & (abs(Tau_dz) < 0.2) & ((Tau_idDeepTau2017v2p1VSjet  & 2) != 0)"),  # VVLoose WP
+    Define("Tau_isFO", "(Tau_isClean & Tau_isSelFO)"),
+    Define("TauFO_jetIdx", "Tau_jetIdx[Tau_isFO]"),
+    Define("nTauFO", "Sum( Tau_isFO != 0)"),
+    Define("TauFO_eta", "Tau_eta[Tau_isFO]"),
+]
+
+jet_selection=[
+    Define("Jet_isSelected", "(Jet_pt > 20) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx)) & (cleanByIndex(nJet,TauFO_jetIdx>=0,TauFO_jetIdx)) & (Jet_jetId > 0)"),
+    Define("nJet25", "Sum( (Jet_isSelected & (Jet_pt>25) & (abs(Jet_eta) < 2.4)) > 0)"),
+    [Define(f"SelJet_{x}", f"Jet_{x}[Jet_isSelected & (Jet_pt>25) & (abs(Jet_eta) < 2.4)]") for x in  [ 'eta', 'phi', 'pt']],
+]
