@@ -39,7 +39,7 @@ negativeWeight=CMGRDF.modifiers.Append( AddWeight("negWeight", "-1", onData=Fals
 
 
 lepton_gen_flags = [
-    Define( "LepFO_isMatchRightCharge", "(LepFO_genPartFlav==1) | (LepFO_genPartFlav == 15)" ),# to do charge match
+    Define( "LepFO_isMatchRightCharge", "((LepFO_genPartFlav==1) | (LepFO_genPartFlav == 15)) & (isMatchCharge(LepFO_pdgId,LepFO_genPartIdx,GenPart_pdgId))" ),
     Define( "LepFO_mcMatchId", "(LepFO_genPartFlav==1) | (LepFO_genPartFlav == 15)"),
     Define( "LepFO_mcPromptGamma", "LepFO_genPartFlav==22"),
 ]
@@ -57,6 +57,7 @@ for era in '2018', '2017', '2016', '2016APV':
 
     flipRate=CMGRDF.modifiers.Append( FlipRateDefine( era=era ))
     data_2lss.append( Process( "Flips",  [ DataDrivenSample( sample + "_forFlips", P, friends=PFs, eras=[era], weight="flip_rate_weight", hooks=[flipSign,flipRate] ) for sample in data_samples[era]], fillColor=ROOT.kBlack,fillStyle=3006))
+
 
     fakeRate_2lss=CMGRDF.modifiers.Append( FakeRateDefine( era=era, nlep=2, doSyst=True ))
     fakeRate_3l  =CMGRDF.modifiers.Append( FakeRateDefine( era=era, nlep=3, doSyst=True ))

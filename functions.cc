@@ -13,6 +13,18 @@ ROOT::RVec<float> conept_TTH( const ROOT::RVec<int>& pdgId, const ROOT::RVec<int
 
 }
 
+ROOT::RVec<bool> isMatchCharge( const ROOT::RVec<int>& lep_pdgid, const ROOT::RVec<int>& lep_genIdx,
+                                const ROOT::RVec<int>& gen_pdgId)
+{
+  ROOT::RVec<bool> mask(lep_pdgid.size(), 0);
+  for (int i=0; i < lep_pdgid.size(); ++i){
+    if (lep_genIdx[i] < 0) continue; // default is 0
+    if (lep_pdgid[i]*gen_pdgId[lep_genIdx[i]] > 0) mask[i]=true;
+  }
+  return mask;
+}
+
+
 ROOT::RVec<bool> ttH_idEmu_cuts_E3( const ROOT::RVec<int>& pdgid, const ROOT::RVec<float>& hoe,
                                     const ROOT::RVec<float>& eta, const ROOT::RVec<float>& deltaEtaSC,
                                     const ROOT::RVec<float>& eInvMinusPInv, const ROOT::RVec<float>& sieie ){
@@ -89,3 +101,4 @@ int dummyPrint( const ROOT::RVec<float>& isSelected, const ROOT::RVec<float>& et
   }
   return 1;
 }
+
