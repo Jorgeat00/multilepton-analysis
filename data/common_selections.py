@@ -4,11 +4,13 @@ from CMGRDF import *
 from data.btagWPs import _btagWPs
 from CMGRDF.collectionUtils import DefineMinMass, DefineSkimmedCollection, DefineP4
 
-run2eras=[ "2016APV", "2016", "2017", "2018"]
+run2eras=[ "2016APV", "2016", "2017", "2018", "2022", "2022EE"]
 
 lepton_selection = [
     [Define( "bTagCut_loose" , "%f"%_btagWPs[f"DeepFlav_UL{era}_L"][1], eras=[era]) for era in run2eras],
     [Define( "bTagCut_medium", "%f"%_btagWPs[f"DeepFlav_UL{era}_M"][1], eras=[era]) for era in run2eras],
+    Define(  "LepGood_mvaTTHUL", "LepGood_mvaTTH_run3", eras=["2022", "2022EE"]),
+    Define(  "LepGood_mvaFall17V2noIso_WP90", "LepGood_mvaNoIso_WP90", eras=["2022", "2022EE"]), # this is greatly a placeholder, we need to figure out what to do 
     Define(  "LepGood_conePt", "conept_TTH( LepGood_pdgId, LepGood_mediumId, LepGood_mvaTTHUL, LepGood_jetRelIso, LepGood_pt)"),
     Define(  "LepGood_ttH_idEmu_cuts_E3", "ttH_idEmu_cuts_E3( LepGood_pdgId, LepGood_hoe, LepGood_eta, LepGood_deltaEtaSC,LepGood_eInvMinusPInv,LepGood_sieie )"),
     Define(  "LepGood_isLoose", "isLoose( LepGood_miniPFRelIso_all, LepGood_sip3d, LepGood_pdgId, LepGood_lostHits, LepGood_looseId)"),
@@ -34,5 +36,13 @@ tau_selection=[
 jet_selection=[
     Define("Jet_isSelected", "(Jet_pt > 20) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx)) & (cleanByIndex(nJet,TauFO_jetIdx>=0,TauFO_jetIdx)) & (Jet_jetId > 0)"),
     Define("nJet25", "Sum( (Jet_isSelected & (Jet_pt>25) & (abs(Jet_eta) < 2.4)) > 0)"),
+    Define("nJet30", "Sum( (Jet_isSelected & (Jet_pt>30) & (abs(Jet_eta) < 2.4)) > 0)"),
+    [Define(f"SelJet_{x}", f"Jet_{x}[Jet_isSelected & (Jet_pt>25) & (abs(Jet_eta) < 2.4)]") for x in  [ 'eta', 'phi', 'pt']],
+]
+
+jet_selection_notau=[
+    Define("Jet_isSelected", "(Jet_pt > 20) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0)"),
+    Define("nJet25", "Sum( (Jet_isSelected & (Jet_pt>25) & (abs(Jet_eta) < 2.4)) > 0)"),
+    Define("nJet30", "Sum( (Jet_isSelected & (Jet_pt>30) & (abs(Jet_eta) < 2.4)) > 0)"),
     [Define(f"SelJet_{x}", f"Jet_{x}[Jet_isSelected & (Jet_pt>25) & (abs(Jet_eta) < 2.4)]") for x in  [ 'eta', 'phi', 'pt']],
 ]
