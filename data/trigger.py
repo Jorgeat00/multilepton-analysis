@@ -82,14 +82,18 @@ triggerGroups_dict=OrderedDict(
         "2018"    : ["HLT_PFMET120_PFMHT120_IDTight"],
     },
     Trigger_2lss={
-        "2016" : ["Trigger_1e" , "Trigger_1m" , "Trigger_2e" , "Trigger_2m" , "Trigger_em"],
-        "2017" : ["Trigger_1e" , "Trigger_1m" , "Trigger_2e" , "Trigger_2m" , "Trigger_em"],
-        "2018" : ["Trigger_1e" , "Trigger_1m" , "Trigger_2e" , "Trigger_2m" , "Trigger_em"],
+        "2016"   : ["Trigger_1e" , "Trigger_1m" , "Trigger_2e" , "Trigger_2m" , "Trigger_em"],
+        "2017"   : ["Trigger_1e" , "Trigger_1m" , "Trigger_2e" , "Trigger_2m" , "Trigger_em"],
+        "2018"   : ["Trigger_1e" , "Trigger_1m" , "Trigger_2e" , "Trigger_2m" , "Trigger_em"],
+        "2022"   : ["Trigger_1e" , "Trigger_1m" , "Trigger_2e" , "Trigger_2m" , "Trigger_em"],
+        "2022EE" : ["Trigger_1e" , "Trigger_1m" , "Trigger_2e" , "Trigger_2m" , "Trigger_em"],
     },
     Trigger_3l={
-        "2016" : ["Trigger_2lss" , "Trigger_3e" , "Trigger_3m" , "Trigger_mee" , "Trigger_mme"],
-        "2017" : ["Trigger_2lss" , "Trigger_3e" , "Trigger_3m" , "Trigger_mee" , "Trigger_mme"],
-        "2018" : ["Trigger_2lss" , "Trigger_3e" , "Trigger_3m" , "Trigger_mee" , "Trigger_mme"],
+        "2016"   : ["Trigger_2lss" , "Trigger_3e" , "Trigger_3m" , "Trigger_mee" , "Trigger_mme"],
+        "2017"   : ["Trigger_2lss" , "Trigger_3e" , "Trigger_3m" , "Trigger_mee" , "Trigger_mme"],
+        "2018"   : ["Trigger_2lss" , "Trigger_3e" , "Trigger_3m" , "Trigger_mee" , "Trigger_mme"],
+        "2022"   : ["Trigger_2lss" , "Trigger_3e" , "Trigger_3m" , "Trigger_mee" , "Trigger_mme"],
+        "2022EE" : ["Trigger_2lss" , "Trigger_3e" , "Trigger_3m" , "Trigger_mee" , "Trigger_mme"],
     },
 
     
