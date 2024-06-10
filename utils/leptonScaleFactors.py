@@ -1,0 +1,60 @@
+import os
+import ROOT
+
+from CMGRDF.flow import Define
+from CMGRDF.CorrectionlibFactory import CorrectionlibFactory
+from CMGRDF.cms.eras import run2eras
+
+class LeptonScaleFactorDefine( Define ):
+    def __init__(self, era, nlep, doSyst, **options):
+        super().__init__( "leptonSF_weight",
+                          f"leptonSF_{era}( LepFO_pt, LepFO_eta, LepFO_pdgId, {nlep}, <syst>)",
+                          onData=False, onDataDriven=False, **options)
+
+
+        self.era=era
+        self._fname = f"data/leptonSF_{self.era}.json.gz"
+        self._corrname = f"leptonSF"
+        self.doSyst=doSyst
+        self._init = False
+
+    def init( self ):
+        leptonCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True, access_method="compound().at" )[0]
+
+        ROOT.gInterpreter.Declare('''float leptonSF_<era>(const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
+        float sf=1.;
+        std::string channel_str = ( nlep == 2) ? "2lss" : "3l";
+        for (int i=0; i<nlep; ++i){
+            sf*=<CORRID>->evaluate({TMath::Abs(etas[i]), TMath::Max(float(10.1),TMath::Min(float(119.),float(pts[i]))), syst, TMath::Abs(pdgIds[i]), channel_str});
+        }
+
+        return sf;
+}'''.replace( "<era>", self.era).replace( "<CORRID>", leptonCorrector))
+
+        ROOT.gInterpreter.Declare('''ROOT::RVec<float> leptonSF_<era>_syst( const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
+        ROOT::RVec<float> ret={1.,1.};
+        ret[0]=leptonSF_<era>(pts,etas,pdgIds,nlep,syst+"up");
+        ret[1]=leptonSF_<era>(pts,etas,pdgIds,nlep,syst+"dn");
+        return ret;
+}
+'''.replace( "<era>", self.era)) 
+        self._init=True
+
+    def _attach( self, rdf):
+        if not self._init:
+            self.init()
+        try:
+            rdf=rdf.Define(self.name, self.expr.replace("<syst>", '""'))
+            if self.doSyst:
+                for syst in ['_el', '_mu']:
+                    rdf=rdf.Vary( self.name,
+                                  self.expr.replace("<syst>", syst).replace(f"leptonSF_{self.era}", f"leptonSF_{self.era}_syst"),
+                                  variationTags=['up', 'down'], variationName=f"CMS_eff_ttHl_{syst}")
+            return rdf
+           
+        
+        except BaseException:
+            print(f"ERROR attaching Define({self.name}, {self.expr}")
+            raise
+            
+                                                            
