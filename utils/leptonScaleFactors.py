@@ -14,13 +14,13 @@ class LeptonScaleFactorDefine( Define ):
 
         self.era=era
         self._fname = f"data/leptonSF_{self.era}.json.gz"
-        self._corrname = f"leptonSF"
+        self._corrname = f"leptonSF" 
         self.doSyst=doSyst
         self._init = False
 
     def init( self ):
         leptonCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True, access_method="compound().at" )[0]
-
+        
         ROOT.gInterpreter.Declare('''float leptonSF_<era>(const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         float sf=1.;
         std::string channel_str = ( nlep == 2) ? "2lss" : "3l";
