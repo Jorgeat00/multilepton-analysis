@@ -13,6 +13,19 @@ ROOT::RVec<float> conept_TTH( const ROOT::RVec<int>& pdgId, const ROOT::RVec<int
 
 }
 
+ROOT::RVec<float> conept_run3( const ROOT::RVec<int>& pdgId,
+                              const ROOT::RVec<float>& mvaTTH, const ROOT::RVec<float>& jetRelIso,
+                              const ROOT::RVec<float>& pt)
+{
+
+  auto pt_mask =   ((abs(pdgId)!=11) & (abs(pdgId)!=13));
+  pt_mask = (pt_mask) | ((abs(pdgId)==13) & (mvaTTH > 0.64));
+  pt_mask = (pt_mask) | ((abs(pdgId)==11) & (mvaTTH > 0.9));
+
+  return pt * pt_mask + (!pt_mask)*0.90 * pt * (1 + jetRelIso);
+
+}
+
 ROOT::RVec<bool> isMatchCharge( const ROOT::RVec<int>& lep_pdgid, const ROOT::RVec<int>& lep_genIdx,
                                 const ROOT::RVec<int>& gen_pdgId)
 {
@@ -55,6 +68,12 @@ ROOT::RVec<bool> isLoose( const ROOT::RVec<float>& miniPFRelIso_all, const ROOT:
   return (miniPFRelIso_all<0.4) & (sip3d < 8) & ( (abs(pdgId) != 11) || (lostHits<=1)) & ( (abs(pdgId) != 13) || (looseId!=0));
 }
 
+ROOT::RVec<bool> isLoose_run3( const ROOT::RVec<float>& miniPFRelIso_all, const ROOT::RVec<float>& sip3d,
+                          const ROOT::RVec<int>& pdgId, const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& mediumId)
+{
+  return (miniPFRelIso_all<0.4) & (sip3d < 8) & ( (abs(pdgId) != 11) || (lostHits<=1)) & ( (abs(pdgId) != 13) || (mediumId!=0));
+}
+
 
 ROOT::RVec<bool> isFO_TTH( const ROOT::RVec<float>& conePt, const ROOT::RVec<float>& jetBTagDeepFlav,
                            const ROOT::RVec<int>& pdgId, const ROOT::RVec<bool>& ttH_idEmu_cuts_E3,
@@ -78,22 +97,42 @@ ROOT::RVec<bool> isFO_TTH( const ROOT::RVec<float>& conePt, const ROOT::RVec<flo
 
 }
 
+ROOT::RVec<bool> isFO_run3( const ROOT::RVec<float>& conePt, const ROOT::RVec<float>& jetBTagDeepFlav,
+                            const ROOT::RVec<int>& pdgId, const ROOT::RVec<bool>& ttH_idEmu_cuts_E3,
+                            const ROOT::RVec<float>& mvaTTH, const ROOT::RVec<float>& pt,
+                            const ROOT::RVec<float>& jetRelIso,
+                            float bL, float bM)
+{
+
+
+
+  auto el_mask = (abs(pdgId) == 11 );
+  auto mvacut = 0.90*el_mask + (!el_mask)*0.64;
+  auto djsmoothcut = smoothBFlav(0.9*pt*(1+jetRelIso), 20, 45, bL, bM);
+  auto ret =  ((conePt > 15) & (jetBTagDeepFlav < bM) & ttH_idEmu_cuts_E3 & ( (mvaTTH > mvacut) | \
+                                                                              ((abs(pdgId) == 13) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.50)) | \
+                                                                              ((abs(pdgId) == 11) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.70))));
+
+  return ret; 
+
+                                                                    
+
+}
+
 ROOT::RVec<bool> isTight( const ROOT::RVec<bool>& isFO, const ROOT::RVec<int>& pdgId,
                           const ROOT::RVec<int>& mediumId, const ROOT::RVec<float>& mvaTTHUL){
   auto el_mask = (abs(pdgId) == 11 );
   auto mvacut = 0.90*el_mask + (!el_mask)*0.85;
-  return isFO &  ((abs(pdgId) != 13) | (mediumId)) & ( mvaTTHUL > mvacut );
+  return (isFO) &  ((abs(pdgId) != 13) | (mediumId)) & ( mvaTTHUL > mvacut );
 }
 
-ROOT::RVec<bool> map_FOs_from_Recl( const ROOT::RVec<int>& iLepRecl, const int& nLepRecl, const int &nLepGood)
-{
-  ROOT::RVec<bool> mask(nLepGood, 0);
-  for (int i=0; i < nLepRecl; ++i){
-    mask[iLepRecl[i]]=true;
-  }
-  return mask;
-
+ROOT::RVec<bool> isTight_run3( const ROOT::RVec<bool>& isFO, const ROOT::RVec<int>& pdgId,
+                               const ROOT::RVec<float>& mvaTTHUL){
+  auto el_mask = (abs(pdgId) == 11 );
+  auto mvacut = 0.90*el_mask + (!el_mask)*0.64;
+  return (isFO)  & ( mvaTTHUL > mvacut );
 }
+
 
 int dummyPrint( const ROOT::RVec<float>& isSelected, const ROOT::RVec<float>& eta, const ROOT::RVec<float>& phi){
   for (int i=0; i<isSelected.size(); ++i){
