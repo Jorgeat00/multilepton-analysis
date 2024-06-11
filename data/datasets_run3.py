@@ -1,7 +1,9 @@
 import ROOT 
 import CMGRDF
-from CMGRDF import Cut, AddWeight, Data, DataSample, MCSample, DataDrivenSample, Process, Define
+from CMGRDF import Cut, AddWeight, Data, DataSample, MCSample, DataDrivenSample, Process, Define, Flow
 from utils.dataDriven import FlipRateDefine, FakeRateDefine
+from utils.jmeUncertainties import JMEUncertaintiesDefine
+from utils.leptonScaleFactors import LeptonScaleFactorDefine
 
 P0="/data/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/"
 P = P0 + "/{era}/{name}.root"
@@ -42,11 +44,19 @@ colors={
     "DY"          : ROOT.kCyan,
 }
 
+lowptinputs=CMGRDF.modifiers.Append( [ Define( f'CorrT1METJet_{var}', '0.0*CorrT1METJet_rawPt') for var in ['neEmEF', 'chEmEF']]) # these two are not in nano, so doing the same as in nanoaod-tools
 for era in [ '2022', '2022EE']:
-    all_data.append( Data( [ DataSample( sample, P, friends=PFs, eras=[era] ) for sample in data_samples[era]]))
-    
+    data_datasets=[]
+    for sample in data_samples[era]:
+        subera = sample.split('2022')[1][0];  # this needs to be improved for 2023
+        define_dummygen=[ Define(f"GenJet_{var}", "0*Jet_pt-99.") for var in [ 'pt', 'eta', 'phi', 'mass']] + [ Define( "Jet_partonFlavour", "0*Jet_pt -99.")]
+        data_datasets.append( DataSample( sample, P, friends=PFs, eras=[era], hooks=[lowptinputs, CMGRDF.modifiers.Append(define_dummygen), CMGRDF.modifiers.Append(JMEUncertaintiesDefine(era, subera, isData=True, doMET=True,jetAlgo="AK4PFPuppi", suffix="data_%s_%s"%(era,subera)))]))
+    all_data.append( Data( data_datasets ) ) 
+    print("Check1") 
+    lepsfs=LeptonScaleFactorDefine(era, 2, False)
+    print("Check2") 
     for proc in all_processes:
-        all_data.append( Process( proc, [ MCSample( sample if type(sample) == str else sample[0], P, friends=PFs+PMCs, xsec="xsec" if type(sample) == str else sample[1], eras=[era] ) for sample in all_processes[proc]], fillColor=colors[proc]))
+        all_data.append( Process( proc, [ MCSample( sample if type(sample) == str else sample[0], P, friends=PFs+PMCs, xsec="xsec" if type(sample) == str else sample[1], eras=[era], hooks=[lowptinputs, CMGRDF.modifiers.Append(JMEUncertaintiesDefine(era,isData=False, doMET=True,jetAlgo="AK4PFPuppi",suffix="mc_%s"%era)), CMGRDF.modifiers.Insert( lepsfs,before="mcWeight")]) for sample in all_processes[proc]], fillColor=colors[proc]))
 
 
 
