@@ -8,7 +8,7 @@ from CMGRDF.cms.eras import run2eras
 class FlipRateDefine( Define ):
     def __init__(self, era, **options):
         super().__init__( "flip_rate_weight",
-                          f"flip_weight_{era}( LepFO_pt[0], LepFO_eta[0], LepFO_pdgId[0], LepFO_conePt[1], LepFO_eta[1], LepFO_pdgId[1])",
+                          f"flip_weight_{era}( LepFO_pt[0], LepFO_eta[0], LepFO_pdgId[0], LepFO_pt[1], LepFO_eta[1], LepFO_pdgId[1])",
                           onData=False, onDataDriven=True, **options)
         self.era=era
         self._init = False
