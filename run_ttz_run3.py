@@ -4,7 +4,6 @@ import CMGRDF
 
 from CMGRDF import *
 from CMGRDF.collectionUtils import DefineMinMass, DefineSkimmedCollection, DefineP4
-from utils.leptonScaleFactors import LeptonScaleFactorDefine
 
 from data.trigger import trigger_definition_sequence
 from utils.dataDriven import FlipRateDefine, FakeRateDefine
@@ -34,11 +33,14 @@ cuts=[         AddWeight("prescaleFromSkim", "prescaleFromSkim", onData=True, on
                Cut("trigger", "Trigger_2lss"),
                lepton_selection,
                Cut("dilep", "nLepFO>=2"),
+               Cut("cleanup", "minMllFO > 20"),
+               Cut("pt2515", "(LepFO_conePt[0] > 25) && (LepFO_conePt[1] > 15)"),
                Cut("TT", "(LepFO_isTight[0]) && (LepFO_isTight[1])"),
                Define( "Z_candidate_pair", "bestPairByMass( allPairs(nLepFO), LepFO_p4, 91.2)"), # gets the indices of the pair closest to 91.2
                Define( "mZ1_FO", "(LepFO_p4[Z_candidate_pair.first]+LepFO_p4[Z_candidate_pair.second]).M()"),
                Define( "nMuons", "(abs(LepFO_pdgId[0]) == 13) +(abs(LepFO_pdgId[1]) == 13) "),
                jet_selection_notau,
+               AddWeight("mcWeight", "leptonSF_weight", onData=False, onDataDriven=False),
 ]
 
 cuts_2l = Flow("SR_2l", cuts)
@@ -61,8 +63,10 @@ plots_3l = [
     Plot("nJet25", "nJet25", (7,-0.5,6.5)),
     Plot("nJet30", "nJet30", (7,-0.5,6.5)),
     Plot("mZ1_FO", "mZ1_FO", (50,0,200),logy=True),
+    Plot("mZ1_FO_onz", "mZ1_FO", (60,75,105)),
     Plot("nMuons", "nMuons", (3,-0.5,2.5)),
-    Plot("MET_pt", "MET_pt", (50,0,200)),
+    Plot("PuppiMET_pt", "PuppiMET_pt", (50,0,200)),
+    Plot("PuppiMET_corrected_pt", "PuppiMET_T1.pt(0)", (50,0,200)),
     Plot("Lep1_pt", "LepFO_pt[0]", (50,0,200)),
     Plot("Lep2_pt", "LepFO_pt[1]", (50,0,200)),
 
