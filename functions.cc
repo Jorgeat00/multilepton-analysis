@@ -100,18 +100,19 @@ ROOT::RVec<bool> isFO_TTH( const ROOT::RVec<float>& conePt, const ROOT::RVec<flo
 ROOT::RVec<bool> isFO_run3( const ROOT::RVec<float>& conePt, const ROOT::RVec<float>& jetBTagDeepFlav,
                             const ROOT::RVec<int>& pdgId, const ROOT::RVec<bool>& ttH_idEmu_cuts_E3,
                             const ROOT::RVec<float>& mvaTTH, const ROOT::RVec<float>& pt,
-                            const ROOT::RVec<float>& jetRelIso,
-                            float bL, float bM)
+                            const ROOT::RVec<float>& jetRelIso, 
+                            float bL, float bM,
+                            const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& convVeto)
 {
 
 
-
+  //  std::cout << "Running this function" << std::endl;
   auto el_mask = (abs(pdgId) == 11 );
   auto mvacut = 0.90*el_mask + (!el_mask)*0.64;
   auto djsmoothcut = smoothBFlav(0.9*pt*(1+jetRelIso), 20, 45, bL, bM);
-  auto ret =  ((conePt > 15) & (jetBTagDeepFlav < bM) & ttH_idEmu_cuts_E3 & ( (mvaTTH > mvacut) | \
-                                                                              ((abs(pdgId) == 13) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.50)) | \
-                                                                              ((abs(pdgId) == 11) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.70))));
+  auto ret =  ((conePt > 15) & (jetBTagDeepFlav < bM) & ttH_idEmu_cuts_E3 & ((abs(pdgId) == 13) | ((lostHits == 0) & (convVeto !=0 ))) & ( (mvaTTH > mvacut) | \
+                                                                                                                                           ((abs(pdgId) == 13) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.50)) | \
+                                                                                                                                           ((abs(pdgId) == 11) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.70))));
 
   return ret; 
 

@@ -57,4 +57,60 @@ class LeptonScaleFactorDefine( Define ):
             print(f"ERROR attaching Define({self.name}, {self.expr}")
             raise
             
-                                                            
+
+
+class ElectronRecoSFDefine( Define ):
+    def __init__(self, era, nlep, doSyst, **options):
+        super().__init__( "leptonSFreco_weight",
+                          f"leptonSF_reco_{era}( LepFO_pt, LepFO_eta, LepFO_pdgId, {nlep}, <syst>)",
+                          onData=False, onDataDriven=False, **options)
+
+
+        self.era=era
+        self._fname = f"data/electron_{self.era}.json"
+        self._corrname = f"Electron-ID-SF" 
+        self.doSyst=doSyst
+        self._init = False
+
+    def init( self ):
+        leptonCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True )[0]
+        
+        ROOT.gInterpreter.Declare('''float leptonSF_reco_<era>(const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
+        float sf=1.;
+
+        for (int i=0; i<nlep; ++i){
+            if (TMath::Abs(pdgIds[i]) == 13) continue;
+            for (auto& patch_string : {"RecoBelow20", "Reco20to75", "RecoAbove75"}){
+                sf*=<CORRID>->evaluate({<YEARKEY>, syst, patch_string, etas[i], pts[i]});
+            }
+        }
+
+        return sf;
+}'''.replace( "<era>", self.era).replace( "<CORRID>", leptonCorrector).replace("<YEARKEY>", '"2022Re-recoBCD"' if self.era == "2022" else '"2022Re-recoE+PromptFG"'))
+
+        ROOT.gInterpreter.Declare('''ROOT::RVec<float> leptonSF_reco_<era>_syst( const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
+        ROOT::RVec<float> ret={1.,1.};
+        ret[0]=leptonSF_reco_<era>(pts,etas,pdgIds,nlep,"sfup");
+        ret[1]=leptonSF_reco_<era>(pts,etas,pdgIds,nlep,"sfdn");
+        return ret;
+}
+'''.replace( "<era>", self.era)) 
+        self._init=True
+
+    def _attach( self, rdf):
+        if not self._init:
+            self.init()
+        try:
+            rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"sf"'))
+            if self.doSyst:
+                rdf=rdf.Vary( self.name,
+                              self.expr.replace("<syst>", "").replace(f"leptonSF_reco_{self.era}", f"leptonSF_reco_{self.era}_syst"),
+                              variationTags=['up', 'down'], variationName=f"CMS_eff_ttHl_el")
+            return rdf
+           
+        
+        except BaseException:
+            print(f"ERROR attaching Define({self.name}, {self.expr}")
+            raise
+            
+

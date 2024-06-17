@@ -4,7 +4,7 @@ import rich
 from correctionlib.schemav2 import Binning, Category, Correction, CorrectionSet
 import correctionlib.schemav2 as cs
 from array import array
-
+import json
 
                                 
 
@@ -75,6 +75,8 @@ def correction_from_file( fil, name, correction_name, variation_names, pdgId, al
     
 all_variations=[ "_muup", "_mudn", "_elup", "_eldn"]
 for era in [ "2022", "2022EE"]:
+
+
 
     mu = correction_from_file( f"data/sfs/{era}/MuonSF-mvaTTH-WP064_nanoAODv12.root", "EGamma_SF2D", "mu", [ "_muup", "_mudn"], 13, all_variations.copy())
     el = correction_from_file( f"data/sfs/{era}/ElectronSF-mvaTTH-WP090_nanoAODv12.root", "EGamma_SF2D", 'el', [ "_elup", "_eldn"], 11, all_variations.copy())

@@ -3,19 +3,21 @@ import CMGRDF
 from CMGRDF import Cut, AddWeight, Data, DataSample, MCSample, DataDrivenSample, Process, Define
 from utils.dataDriven import FlipRateDefine, FakeRateDefine
 
-P0 ="/eos/cms/store/user/sesanche/NanoTrees_UL_v2_060422_newfts_skim2lss/"
+#P0 ="/eos/cms/store/user/sesanche/NanoTrees_UL_v2_060422_newfts_skim2lss/"
+P0="/eos/cms/store/cmst3/user/sesanche/NanoTrees_forCMGRDF_100524/"
 P = P0 + "/{era}/{name}.root"
 PFs   = [ ] 
-PMCs = [ P0 + f"/{{era}}/{friend}/{{name}}_Friend.root" for friend in [ '0_jmeUnc_v1', '2_btagSF_fixedWP', '2_scalefactors_lep'] ]
+PMCs = [] # [ P0 + f"/{{era}}/{friend}/{{name}}_Friend.root" for friend in [ '0_jmeUnc_v1', '2_btagSF_fixedWP', '2_scalefactors_lep'] ]
 
 data_2lss=[]
 data_3l  =[]
 
+
 prompt_processes = {
-    "Rares" : ( [ ( x, "xsec") for x in "GGHZZ4L,VHToNonbb,TTTT,TTWH,TZQToLL,tWll_tlep_wlep,tWll_tlep_whad,tWll_thad_wlep,WWW,WWZ,WZG,WZZ,ZZZ".split(",")], ROOT.kAzure-9),
+    "Rares" : ( [ ( x, "xsec") for x in "GGHZZ4L,VHToNonbb,TTTT,TTWH,TZQToLL,WWW,WWZ,WZG,WZZ,ZZZ,tWll_tlep_wlep,tWll_tlep_whad,tWll_thad_wlep".split(",")], ROOT.kAzure-9),
     "ttH"   : ( [ ("TTHnobb_fxfx", "xsec")], ROOT.kOrange+10),
     "TTWW"  : ( [ ("TTWW", "0.006981")], ROOT.kGreen),
-    "TTZ"   : ( [ ("TTZToLLNuNu_amc", "0.281"), ( "TTZToLLNuNu_m1to10", "0.082"), ( "TTSemi_pow", "xsec"), ("TTLep_pow", "xsec")], ROOT.kSpring+2),
+    "TTZ"   : ( [ ("TTZToLLNuNu_amc", "0.281"), ( "TTZToLLNuNu_m1to10", "0.082"), ( "TTSemi_pow", "xsec"), ("TTLep_pow_1", "xsec")], ROOT.kSpring+2),  
     "TTW"   : ( [ ("TTWToLNu_fxfx", "0.1960"), ( "TTWJetsToLNu_EWK_5f_NLO","xsec")], ROOT.kGreen-5),
     "WZ"    : ( [ ("WZTo3LNu_fxfx","5.28") ], ROOT.kViolet-4),
     "ZZ"    : ( [ ("ZZTo4L","xsec")], ROOT.kViolet-4),
@@ -24,12 +26,12 @@ prompt_processes = {
 }
 
 data_samples={}
-data_samples['2018']= [f"{pd}_Run2018{era}_UL18" for pd in ["DoubleMuon", "SingleMuon", "MuonEG", "EGamma"] for era in ['A', 'B', 'C', 'D']]
+data_samples['2018']= [f"{pd}_Run2018{era}_UL18_GT36" for pd in ["DoubleMuon", "SingleMuon", "MuonEG", "EGamma"] for era in ['A', 'B', 'C', 'D']] 
 data_samples['2017']= [f"{pd}_Run2017{era}_UL17" for pd in ["DoubleEG", "DoubleMuon", "MuonEG", "SingleElectron", "SingleMuon"] for era in ['B', 'C', 'D', 'E', 'F']]
 data_samples['2016']= [f"{pd}_Run2016{era}_UL16" for pd in ["DoubleEG", "DoubleMuon", "MuonEG", "SingleElectron", "SingleMuon"] for era in ['F', 'G', 'H']]
 data_samples['2016APV']= [f"{pd}_Run2016{era}_HIPM_UL16" for pd in ["DoubleEG", "DoubleMuon", "MuonEG", "SingleElectron", "SingleMuon"] for era in ['Bv2', 'C', 'D', 'E', 'F']]
 
-conversion_samples=["TTGJets", "TGJets_lep", "WGToLNuG", "ZGTo2LG", "DYJetsToLL_M50", "DYJetsToLL_M10to50_LO"]
+conversion_samples=["TTGJets", "TGJets_lep",  "ZGTo2LG", "DYJetsToLL_M50"] # "WGToLNuG", , "DYJetsToLL_M10to50_LO"
 
 flipSign=CMGRDF.modifiers.Replace( Cut("opposite-sign", "LepFO_charge[0]*LepFO_charge[1] < 0"), name='same-sign')
 
@@ -68,19 +70,19 @@ for era in '2018', '2017', '2016', '2016APV':
     prompt_sub_2lss=[]; prompt_sub_3l=[]
     for proc in prompt_processes:
         for sample in prompt_processes[proc][0]:
-            prompt_sub_2lss.append( MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], hooks=[applRegion_2lss,fakeRate_2lss,fakeRateWeight_2lss,negativeWeight, prompt_2lss_selection], genSumWeightName=sample[2] if len(sample) ==3 else "_auto_") )
-            prompt_sub_3l  .append( MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], hooks=[applRegion_3l,fakeRate_3l,fakeRateWeight_3l,negativeWeight, prompt_3l_selection], genSumWeightName=sample[2] if len(sample) ==3 else "_auto_") )
+            prompt_sub_2lss.append( MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], hooks=[applRegion_2lss,fakeRate_2lss,fakeRateWeight_2lss,negativeWeight, prompt_2lss_selection], genSumWeightName=sample[2] if len(sample) ==3 else "_auto_", suffix="_AR") )
+            prompt_sub_3l  .append( MCSample( sample[0], P, friends=PFs+PMCs, xsec=sample[1], eras=[era], hooks=[applRegion_3l,fakeRate_3l,fakeRateWeight_3l,negativeWeight, prompt_3l_selection], genSumWeightName=sample[2] if len(sample) ==3 else "_auto_", suffix="_AR") )
 
 
     data_2lss.append( Process( "Fakes",
-                               [ DataDrivenSample( sample, P, friends=PFs, eras=[era], weight="1", hooks=[applRegion_2lss,fakeRate_2lss,fakeRateWeight_2lss] ) for sample in data_samples[era]] + prompt_sub_2lss , fillColor=ROOT.kBlack,fillStyle=3005))  
+                               [ DataDrivenSample( sample, P, friends=PFs, eras=[era], weight="1", hooks=[applRegion_2lss,fakeRate_2lss,fakeRateWeight_2lss], suffix="_AR" ) for sample in data_samples[era]] + prompt_sub_2lss , fillColor=ROOT.kBlack,fillStyle=3005))  
     data_3l  .append( Process( "Fakes",
-                               [ DataDrivenSample( sample, P, friends=PFs, eras=[era], weight="1", hooks=[applRegion_3l  ,fakeRate_3l  ,fakeRateWeight_3l  ] ) for sample in data_samples[era]] + prompt_sub_3l , fillColor=ROOT.kBlack,fillStyle=3005))  
+                               [ DataDrivenSample( sample, P, friends=PFs, eras=[era], weight="1", hooks=[applRegion_3l  ,fakeRate_3l  ,fakeRateWeight_3l  ], suffix="_AR" ) for sample in data_samples[era]] + prompt_sub_3l , fillColor=ROOT.kBlack,fillStyle=3005))
 
 
 
-    data_2lss.append( Process( "Conversions", [MCSample(sample,  P, friends=PFs+PMCs, xsec="xsec", eras=[era], hooks=[conv_2lss_selection]) for sample in conversion_samples], fillColor=ROOT.kOrange))
-    data_3l  .append( Process( "Conversions", [MCSample(sample,  P, friends=PFs+PMCs, xsec="xsec", eras=[era], hooks=[conv_3l_selection])   for sample in conversion_samples], fillColor=ROOT.kOrange))
+    data_2lss.append( Process( "Conversions", [MCSample(sample,  P, friends=PFs+PMCs, xsec="xsec", eras=[era], hooks=[conv_2lss_selection], suffix="_conv") for sample in conversion_samples], fillColor=ROOT.kOrange))
+    data_3l  .append( Process( "Conversions", [MCSample(sample,  P, friends=PFs+PMCs, xsec="xsec", eras=[era], hooks=[conv_3l_selection], suffix="_conv")   for sample in conversion_samples], fillColor=ROOT.kOrange))
 
 
     for proc in prompt_processes:
