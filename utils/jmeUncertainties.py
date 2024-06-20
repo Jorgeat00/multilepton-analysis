@@ -52,10 +52,10 @@ class JMEUncertaintiesDefine( Define ):
                              onData=isData, onDataDriven=isData, **options)
         else:
             super().__init__("ak4JetVars",
-                             f'''cmgJetVarCalc{suffix}.produce(SelJet_pt, SetJet_eta, SelJet_phi, SelJet_mass,
-                             SelJet_rawFactor, SetJet_area,
-                            SetJet_jetId, fixedGridRhoFastjetAll,
-                             SelJet_partonFlavour, 42,
+                             f'''cmgJetVarCalc{suffix}.produce(Jet_pt, Jet_eta, Jet_phi, Jet_mass,
+                             Jet_rawFactor, Jet_area,
+                             Jet_jetId, Rho_fixedGridRhoFastjetAll,
+                             Jet_partonFlavour, 42,
                              GenJet_pt, GenJet_eta, GenJet_phi,GenJet_mass)''',
                              onData=isData, onDataDriven=isData, **options)
         self.era=era
@@ -86,7 +86,8 @@ class JMEUncertaintiesDefine( Define ):
 
         jecParams.push_back(ROOT.JetCorrectorParameters(jecFile))
         calc.setJEC(jecParams)
-        calc.setL1JEC(jecParams)
+        if self.doMET:
+            calc.setL1JEC(jecParams)
 
         if not self.isData: # no uncertainties or jet smearing for data
             jecFile_Unc          = "data/jme/" +  jecTags[self.era] +  "_Uncertainty_"  + self.jetAlgo + ".txt"  # no need for suberas in the mc 
