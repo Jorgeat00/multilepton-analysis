@@ -44,7 +44,8 @@ cuts=[         AddWeight("prescaleFromSkim", "prescaleFromSkim", onData=True, on
                Cut( "thirdleptonveto", "NlooseLep == 2"),
                Cut( "zpeak", "TMath::Abs( mZ1_FO - 91.16) < 15"),
                Cut( "OS", "(LepFO_pdgId[0]*LepFO_pdgId[1]) < 0"),
-               AddWeight("mcWeight", "leptonSF_weight*leptonSFreco_weight*puWeight", onData=False, onDataDriven=False), #  
+               AddWeight("mcWeight", "puWeight*leptonSF_weight*leptonSFreco_weight*btagSF_fixedWP", onData=False, onDataDriven=False), 
+               
 ]
 
 cuts_2l = Flow("SR_2l", cuts)
@@ -63,35 +64,21 @@ cuts_2l_mm = Flow("SR_2l_mm",
                   )
 
 plots_3l = [
-#    Plot("nLepFO"     , "nLepFO"     , (7,-0.5,6.5), xTitle="nLepFO"),
-    Plot("nJet25", "nJet25", (7,-0.5,6.5)),
-    Plot("nJet30", "nJet30", (7,-0.5,6.5)),
-#    Plot("mZ1_FO", "mZ1_FO", (50,0,200),logy=True),
-#    Plot("mZ1_FO_onz", "mZ1_FO", (60,75,105)),
-#    Plot("nMuons", "nMuons", (3,-0.5,2.5)),
-#    Plot("PuppiMET_pt", "PuppiMET_pt", (50,0,200)),
-    Plot("PuppiMET_corrected_pt", "PuppiMET_T1.pt(0)", (50,0,200)),
-    Plot("Lep1_pt", "LepFO_pt[0]", (50,0,200)),
-    Plot("Lep2_pt", "LepFO_pt[1]", (15,10,180)),
-    Plot("LepFO_convVeto", "LepFO_convVeto[LepFO_isTight]", (5,-0.5,4.5)),
-    Plot("LepFO_lostHits", "LepFO_lostHits[LepFO_isTight]", (5,-0.5,4.5)),
-    Plot("LepFO_jetRelIso", "LepFO_jetRelIso[LepFO_isTight]", (50,0, 10)),
-#    Plot("Lep2_pt_fine", "LepFO_pt[1]", (50,0,200)),
-#    Plot("Lep1_eta", "LepFO_eta[0]", (50,-2.4,2.4)),
-#    Plot("Lep2_eta", "LepFO_eta[1]", (50,-2.4,2.4)),
-
-#    Plot("lepSF1", "leptonSF_weight", (50,0.7,1.3)),
-#    Plot("lepSF2", "leptonSFreco_weight", (50,0.7,1.3)),
-
+    Plot("totWeight", "0", (1,-0.5,0.5)),
+    Plot("Lep2_pt", "LepFO_pt[1]", (15,10.,180.)),
+    Plot("btagSF_forPlot", "btagSF_forPlot", (50,0.5,1.5)),
+    Plot("nBJetLoose25", "nBJetLoose25", (5,-0.5,4.5)),
+    Plot("nBJetMedium25", "nBJetMedium25", (5,-0.5,4.5)),
+    Plot("nJet25", "nJet25", (5,-0.5,4.5)),
+    Plot("nJet30", "nJet30", (5,-0.5,4.5)),
 ]
 
 
 maker = Processor()
-maker.book(all_data  , lumi, cuts_2l  , plots_3l  , eras=eras, withUncertainties=True)
 maker.book(all_data  , lumi, cuts_2l_ee  , plots_3l  , eras=eras, withUncertainties=True)
 maker.book(all_data  , lumi, cuts_2l_em  , plots_3l  , eras=eras, withUncertainties=True)
 maker.book(all_data  , lumi, cuts_2l_mm  , plots_3l  , eras=eras, withUncertainties=True)
 results=maker.runPlots()
-PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True).printSet(results, "plots_lepsf_{flow}/{era}",  maxRatioRange=(0.5,1.5), showRatio=True) 
+PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True).printSet(results, "plots_1906_nobtagsf/{flow}/{era}",  maxRatioRange=(0.5,1.5), showRatio=True) 
 
 
