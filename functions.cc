@@ -69,9 +69,10 @@ ROOT::RVec<bool> isLoose( const ROOT::RVec<float>& miniPFRelIso_all, const ROOT:
 }
 
 ROOT::RVec<bool> isLoose_run3( const ROOT::RVec<float>& miniPFRelIso_all, const ROOT::RVec<float>& sip3d,
-                          const ROOT::RVec<int>& pdgId, const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& mediumId)
+                               const ROOT::RVec<int>& pdgId, const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& mediumId,
+                               const ROOT::RVec<float>& etaSC )
 {
-  return (miniPFRelIso_all<0.4) & (sip3d < 8) & ( (abs(pdgId) != 11) || (lostHits<=1)) & ( (abs(pdgId) != 13) || (mediumId!=0));
+  return (miniPFRelIso_all<0.4) & (sip3d < 8) & ( (abs(pdgId) != 11) || ((lostHits<=1) & ((abs(etaSC) < 1.4442) | (abs(etaSC) > 1.566)))) & ( (abs(pdgId) != 13) || (mediumId!=0));
 }
 
 
@@ -142,3 +143,7 @@ int dummyPrint( const ROOT::RVec<float>& isSelected, const ROOT::RVec<float>& et
   return 1;
 }
 
+int printEvt( long int event, long int lumi, int run){
+  std::cout << run << "|" << event << "|" << lumi << std::endl;
+  return 1;
+}
