@@ -48,7 +48,7 @@ class LeptonScaleFactorDefine( Define ):
             if self.doSyst:
                 for syst in ['_el', '_mu']:
                     rdf=rdf.Vary( self.name,
-                                  self.expr.replace("<syst>", syst).replace(f"leptonSF_{self.era}", f"leptonSF_{self.era}_syst"),
+                                  self.expr.replace("<syst>", '"%s"'%syst).replace(f"leptonSF_{self.era}", f"leptonSF_{self.era}_syst"),
                                   variationTags=['up', 'down'], variationName=f"CMS_eff_ttHl_{syst}")
             return rdf
            
