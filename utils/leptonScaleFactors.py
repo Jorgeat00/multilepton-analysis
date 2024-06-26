@@ -104,7 +104,7 @@ class ElectronRecoSFDefine( Define ):
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"sf"'))
             if self.doSyst:
                 rdf=rdf.Vary( self.name,
-                              self.expr.replace("<syst>", "").replace(f"leptonSF_reco_{self.era}", f"leptonSF_reco_{self.era}_syst"),
+                              self.expr.replace("<syst>", '""').replace(f"leptonSF_reco_{self.era}", f"leptonSF_reco_{self.era}_syst"),
                               variationTags=['up', 'down'], variationName=f"CMS_eff_ttHl_el")
             return rdf
            
