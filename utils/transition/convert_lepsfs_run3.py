@@ -15,6 +15,12 @@ def correction_from_file( fil, name, correction_name, variation_names, pdgId, al
     outf=r.TFile.Open( fil.replace(".root", "_withsyst.root"), 'recreate')
     outf.WriteTObject( nominal, name )
     up=nominal.Clone("up"); dn=nominal.Clone("dn")
+    for what,sign in [(up,1), (dn,-1)]:
+        for binx in range(what.GetNbinsX()):
+            for biny in range(what.GetNbinsY()):
+                bin=what.GetBin(binx,biny)
+                what.SetBinContent( bin, what.GetBinContent(bin) + sign*what.GetBinError(bin))
+                
     outf.WriteTObject( up, name + "_up")
     outf.WriteTObject( dn, name + "_dn")
     outf.Close()
