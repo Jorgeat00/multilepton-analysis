@@ -1,11 +1,12 @@
 import os
 import ROOT
 
-from CMGRDF.flow import Define
+from CMGRDF.flow import Define, Vary
 from CMGRDF.CorrectionlibFactory import CorrectionlibFactory
 from CMGRDF.cms.eras import run2eras
 from CMSJMECalculators import loadJMESystematicsCalculators
-from CMSJMECalculators.jetdatabasecache import JetDatabaseCache
+loadJMESystematicsCalculators()
+from CMSJMECalculators import config as calcConfigs
 
 jecTags={
     '2016'   : 'Summer19UL16_V7_MC',
@@ -30,81 +31,78 @@ jerTags={
     '2016'   : 'Summer20UL16_JRV3_MC',
     '2017'   : 'Summer19UL17_JRV2_MC',
     '2018'   : 'Summer19UL18_JRV2_MC',
-    '2022'   : 'Summer22_22Sep2023_JRV1_MC', # check if these are the recommended ones
+    '2022'   : 'Summer22_22Sep2023_JRV1_MC', 
     '2022EE'   : 'Summer22EE_22Sep2023_JRV1_MC'
 }
 
+jsonMap={
+    "2022EE" : "/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/JME/2022_Summer22EE/jet_jerc.json.gz",
+    "2022"   : "/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/JME/2022_Summer22/jet_jerc.json.gz"
+}
+
 class JMEUncertaintiesDefine( Define ):
-    def __init__(self, era, subera="", splitJER=False, uncSources=["Total"], isData=False, doMET=True, jetAlgo="AK4PFchs", suffix="", **options ):
+    def __init__(self, era, subera='', splitJER=False, uncSources=["Total"], isData=False, doMET=True, jetAlgo="AK4PFchs", doSyst=False, suffix="", **options ):
         if doMET:
             super().__init__("PuppiMET_T1",
-                             f'''cmgJetVarCalc{suffix}.produce(Jet_pt, Jet_eta, Jet_phi, Jet_mass,
-                             Jet_rawFactor, Jet_area,
-                             Jet_muonSubtrFactor,Jet_neEmEF,Jet_chEmEF, Jet_jetId,
+                             f'''cmgJMECalc{suffix}_MET.produce(Jet_pt, Jet_eta, Jet_phi, Jet_mass,
+                             Jet_rawFactor, Jet_area,Jet_muonSubtrFactor,
+                             Jet_neEmEF,Jet_chEmEF, Jet_jetId,
                              Rho_fixedGridRhoFastjetAll,
-                             Jet_partonFlavour, 42,
+                             Jet_genJetIdx,           
+                             Jet_partonFlavour,
+                             42,
                              GenJet_pt, GenJet_eta, GenJet_phi,GenJet_mass,
                              RawPuppiMET_phi, RawPuppiMET_pt, 
-                             PuppiMET_ptUnclusteredUp*TMath::Cos(PuppiMET_phiUnclusteredUp), PuppiMET_ptUnclusteredUp*TMath::Sin(PuppiMET_phiUnclusteredUp), 
                              CorrT1METJet_rawPt, CorrT1METJet_eta, CorrT1METJet_phi, CorrT1METJet_area,
-                             CorrT1METJet_muonSubtrFactor, CorrT1METJet_neEmEF, CorrT1METJet_chEmEF
+                             CorrT1METJet_muonSubtrFactor, CorrT1METJet_neEmEF, CorrT1METJet_chEmEF,
+                             PuppiMET_ptUnclusteredUp*TMath::Cos(PuppiMET_phiUnclusteredUp)-PuppiMET_pt*TMath::Cos(PuppiMET_phi),
+                             PuppiMET_ptUnclusteredUp*TMath::Sin(PuppiMET_phiUnclusteredUp)-PuppiMET_pt*TMath::Sin(PuppiMET_phi)
                              )''',
                              onData=isData, onDataDriven=isData, **options)
         else:
             super().__init__("ak4JetVars",
-                             f'''cmgJetVarCalc{suffix}.produce(Jet_pt, Jet_eta, Jet_phi, Jet_mass,
+                             f'''cmgJMECalc{suffix}.produce(Jet_pt, Jet_eta, Jet_phi, Jet_mass,
                              Jet_rawFactor, Jet_area,
                              Jet_jetId, Rho_fixedGridRhoFastjetAll,
-                             Jet_partonFlavour, 42,
+                             Jet_genJetIdx,
+                             Jet_partonFlavour,
+                             42,
                              GenJet_pt, GenJet_eta, GenJet_phi,GenJet_mass)''',
                              onData=isData, onDataDriven=isData, **options)
         self.era=era
+        self.subera=subera
         self._init = False
         self.splitJER=splitJER
         self.uncSources=uncSources
         self.isData=isData
-        self.subera=subera
         self.doMET=doMET
         self.jetAlgo=jetAlgo
-        self.suffix=suffix
+        self.suffix=suffix + ("_MET" if self.doMET else "")
+        self.doSyst=doSyst
 
         
     def init(self ):
-        loadJMESystematicsCalculators()
-        if self.doMET:
-            ROOT.gROOT.ProcessLine("Type1METVariationsCalculator cmgJetVarCalc%s{};"%self.suffix)
-        else:
-            ROOT.gROOT.ProcessLine("JetVariationsCalculator cmgJetVarCalc%s{};"%self.suffix)
-
-        calc = getattr(ROOT, "cmgJetVarCalc%s"%self.suffix)
-        jecParams = getattr(ROOT, "std::vector<JetCorrectorParameters>")()
-
-        if self.isData:
-            jecFile              = "data/jme/" + jecTagsDATA[self.era+self.subera]+ "_L1FastJet_"+ self.jetAlgo + ".txt"
-        else:
-            jecFile              = "data/jme/" + jecTags[self.era]+ "_L1FastJet_" + self.jetAlgo + ".txt"
-
-        jecParams.push_back(ROOT.JetCorrectorParameters(jecFile))
-        calc.setJEC(jecParams)
-        if self.doMET:
-            calc.setL1JEC(jecParams)
-
-        if not self.isData: # no uncertainties or jet smearing for data
-            jecFile_Unc          = "data/jme/" +  jecTags[self.era] +  "_Uncertainty_"  + self.jetAlgo + ".txt"  # no need for suberas in the mc 
-            jerFile_ptresolution = "data/jme/" +  jerTags[self.era] +  "_PtResolution_" + self.jetAlgo + ".txt"
-            jerFile_SM           = "data/jme/" +  jerTags[self.era] +  "_SF_"           + self.jetAlgo + ".txt"
-
-            # calculate JES uncertainties (repeat for all sources)
-            jcp_unc = ROOT.JetCorrectorParameters(jecFile_Unc)
-
-            for unc in self.uncSources:
-                calc.addJESUncertainty(unc, jcp_unc)
-            # Smear jets, with JER uncertainty
-            calc.setSmearing(jerFile_ptresolution, jerFile_SM,
-                             self.splitJER,       # decorrelate for different regions
-                             True, 0.2, 3.)  # use hybrid recipe, matching parameters
-
         
+
+        if self.doMET:
+            configCls = calcConfigs.METVariations
+        else:
+            configCls = calcConfigs.JetVariations
+
+        config = configCls(jsonMap[self.era], self.jetAlgo)
+        config.jecTag = jecTagsDATA[self.era+self.subera] if self.isData else jecTags[self.era]
+        config.jecLevel = "L1L2L3Res"
+        config.splitJER = self.splitJER
+
+        if not self.isData:
+            config.jesUncertainties = self.uncSources
+            config.jerTag = jerTags[self.era]
+            config.jsonFileSmearingTool="/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/JME/jer_smear.json.gz"
+            if self.doMET:
+                config.isT1SmearedMET=True
+        ROOT.gROOT.ProcessLine(f"auto cmgJMECalc{self.suffix} = {config.cppConstruct}")
+
+
         self._init=True
 
     def _attach( self, rdf) :
@@ -113,7 +111,31 @@ class JMEUncertaintiesDefine( Define ):
 
         try:
             rdf=rdf.Define(self.name, self.expr)
+            if self.doMET:
+                rdf=rdf.Redefine("PuppiMET_pt", "PuppiMET_T1.pt(0)")
+
+                if self.doSyst:
+                    njer = 1 if not self.splitJER else 6
+                    for ijer in range(njer):
+                        rdf=rdf.Vary( "PuppiMET_pt", "ROOT::RVecD({ PuppiMET_T1.pt(%d), PuppiMET_T1.pt(%d)})"%(2*ijer+1,2*ijer+2),
+                                      variationTags=["up", "down"], variationName="JER%s"%ijer)
+                    for isource, source in enumerate( self.uncSources ):
+                        rdf=rdf.Vary( "PuppiMET_pt", "ROOT::RVecD({ PuppiMET_T1.pt(%d), PuppiMET_T1.pt(%d)})"%(2*isource+2*njer+1,2*isource+2*njer+2),
+                                      variationTags=["up", "down"], variationName="JES%s"%source)
+                    rdf=rdf.Vary( "PuppiMET_pt", "ROOT::RVecD({ PuppiMET_T1.pt(%d), PuppiMET_T1.pt(%d)})"%(1+2*njer+2*len(self.uncSources), 2+2*njer+2*len(self.uncSources)),
+                                  variationTags=["up", "down"], variationName="Uncl")
+            else:
+                rdf=rdf.Redefine("Jet_pt", "ak4JetVars.pt(0)")
+                if self.doSyst:
+                    njer = 1 if not self.splitJER else 6
+                    for ijer in range(njer):
+                        rdf=rdf.Vary( "Jet_pt", "ROOT::VecOps::RVec<ROOT::VecOps::RVec<float>>({ ak4JetVars.pt(%d), ak4JetVars.pt(%d)})"%(2*ijer+1,2*ijer+2),
+                                      variationTags=["up", "down"], variationName="JER%s"%ijer)
+                    for isource, source in enumerate( self.uncSources ):
+                        rdf=rdf.Vary( "Jet_pt", "ROOT::VecOps::RVec<ROOT::RVecD>({ ak4JetVars.pt(%d), ak4JetVars.pt(%d)})"%(2*isource+2*njer+1,2*isource+2*njer+2),
+                                      variationTags=["up", "down"], variationName="JES%s"%source)
             return rdf
+        
         except BaseException:
             print(f"ERROR attaching Define({self.name}, {self.expr}")
             raise
