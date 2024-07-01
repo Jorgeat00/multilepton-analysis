@@ -14,7 +14,7 @@ era_mapping = {
 class BTagSFFixedWPDefine( Define ):
     def __init__(self, era, doSyst, jetCol="SelJet", disc="btagDeepFlavB", disc_json='deepJet',  **options):
         super().__init__( "btagSF_fixedWP",
-                          f"btagSF_fixedWP_<era>( {jetCol}_hadronFlavour, {jetCol}_pt, {jetCol}_eta, {jetCol}_{disc}, <syst>, <syst_flavor> )",
+                          f"btagSF_fixedWP_<era>( {jetCol}_hadronFlavour, {jetCol}_pt, {jetCol}_eta, {jetCol}_{disc}, <syst>, <syst_flavor> )".replace("<era>", era),
                           onData=False, onDataDriven=False, **options)
 
         self.era=era
