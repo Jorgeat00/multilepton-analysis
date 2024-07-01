@@ -25,7 +25,7 @@ lepton_selection = [
     Define(  "LepGood_EEveto", "LepGood_pt>=0", eras=["2022"]), # true flag
     Define(  "LepGood_isLoose", "LepGood_EEveto & (isLoose_run3( LepGood_miniPFRelIso_all, LepGood_sip3d, LepGood_pdgId, LepGood_lostHits, LepGood_mediumId, LepGood_eta+LepGood_deltaEtaSC))", eras=run3eras),
     Define(  "LepGood_isFO", "(LepGood_isLoose) & (isFO_run3( LepGood_conePt, LepGood_jetBTagDeepFlav, LepGood_pdgId, LepGood_ttH_idEmu_cuts_E3, LepGood_mvaTTH_run3, LepGood_pt, LepGood_jetRelIso, bTagCut_loose, bTagCut_medium, LepGood_lostHits, LepGood_convVeto))", eras=run3eras),
-    Define(  "LepGood_isTight", "isTight_run3( LepGood_isFO, LepGood_pdgId, LepGood_mvaTTH_run3)"),
+    Define(  "LepGood_isTight", "isTight_run3( LepGood_isFO, LepGood_pdgId, LepGood_mvaTTH_run3)", eras=run3eras),
 
     # Common
     DefineSkimmedCollection( "LepFO", "LepGood", mask="LepGood_isFO", members=( 'conePt',  'eta', 'phi','jetIdx', 'pdgId', 'convVeto', 'isTight','charge', 'lostHits', 'tightCharge', 'pt', 'mass', 'jetRelIso'), optMembers=['genPartFlav', 'genPartIdx']),
