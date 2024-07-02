@@ -63,6 +63,35 @@ jsonMap={
     
 }
 
+class JMEFactory( object ):
+    _ids = dict()
+
+    @classmethod
+    def loadJME(cls, doMET, era, subera, jetAlgo, isData, splitJER, uncSources, suffix):
+        configCls = calcConfigs.METVariations if doMET else calcConfigs.JetVariations
+        config = configCls(jsonMap[era], jetAlgo)
+        config.jecTag = jecTagsDATA[era+subera] if isData else jecTags[era]
+        config.jecLevel = "L1L2L3Res"
+        config.splitJER = splitJER
+
+        if not isData:
+            config.jesUncertainties = uncSources
+            config.jerTag = jerTags[era]
+            config.jsonFileSmearingTool="/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/JME/jer_smear.json.gz"
+            if doMET:
+                config.isT1SmearedMET=True
+
+        declareexpr=f"{config.calcClass} cmgJMECalc{suffix} = {config.cppConstruct};"
+        if f'cmgJMECalc{suffix}' in cls._ids:
+            if cls._ids[f'cmgJMECalc{suffix}'] != declareexpr:
+                raise RuntimeError(f"You have tried to declare two different objects with same cmgJMECalc{suffix}. You have to change the code logic")
+        else:
+            ROOT.gInterpreter.Declare(declareexpr)
+            cls._ids[f'cmgJMECalc{suffix}']=declareexpr
+            
+        
+    
+
 class JMEUncertaintiesDefine( Define ):
     def __init__(self, era, subera='', splitJER=False, uncSources=["Total"], isData=False, doMET=True,
                  jetAlgo="AK4PFPuppi", metcollection="PuppiMET", doSyst=False, suffix="", **options ):
@@ -108,25 +137,7 @@ class JMEUncertaintiesDefine( Define ):
         
     def init(self ):
         
-        if self.doMET:
-            configCls = calcConfigs.METVariations
-        else:
-            configCls = calcConfigs.JetVariations
-
-        config = configCls(jsonMap[self.era], self.jetAlgo)
-        config.jecTag = jecTagsDATA[self.era+self.subera] if self.isData else jecTags[self.era]
-        config.jecLevel = "L1L2L3Res"
-        config.splitJER = self.splitJER
-
-        if not self.isData:
-            config.jesUncertainties = self.uncSources
-            config.jerTag = jerTags[self.era]
-            config.jsonFileSmearingTool="/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/JME/jer_smear.json.gz"
-            if self.doMET:
-                config.isT1SmearedMET=True
-
-        ROOT.gROOT.ProcessLine(f"{config.calcClass} cmgJMECalc{self.suffix} = {config.cppConstruct}")
-
+        JMEFactory.loadJME( self.doMET, self.era, self.subera, self.jetAlgo, self.isData, self.splitJER, self.uncSources, self.suffix)
         self._init=True
 
 
