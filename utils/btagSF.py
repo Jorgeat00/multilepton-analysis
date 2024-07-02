@@ -14,7 +14,7 @@ era_mapping = {
 class BTagSFFixedWPDefine( Define ):
     def __init__(self, era, doSyst, jetCol="SelJet", disc="btagDeepFlavB", disc_json='deepJet',  **options):
         super().__init__( "btagSF_fixedWP",
-                          f"btagSF_fixedWP_<era>( {jetCol}_hadronFlavour, {jetCol}_pt, {jetCol}_eta, {jetCol}_{disc}, <syst>, <syst_flavor> )".replace("<era>", era),
+                          f"btagSF_fixedWP_<era>( {jetCol}_hadronFlavour, {jetCol}_pt, {jetCol}_eta, {jetCol}_{disc}, <syst>, <syst_flavor> )",
                           onData=False, onDataDriven=False, **options)
 
         self.era=era
@@ -39,11 +39,9 @@ class BTagSFFixedWPDefine( Define ):
         for (int ijet=0; ijet<flavs.size(); ++ijet){
 
             auto corr_set = (flavs[ijet] >= 4) ? <CORRID_H> : <CORRID_L>;
-
             std::string thesyst = syst;
             if (syst_flavor == "light" && flavs[ijet] >= 4) thesyst = "central";
             else if (syst_flavor == "heavy" && flavs[ijet] < 4) thesyst = "central";
-           
 
             if (disc[ijet] < wp_s[0]){  // fails loose
                 float sf = corr_set->evaluate({thesyst, "L", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
@@ -67,8 +65,8 @@ class BTagSFFixedWPDefine( Define ):
 }'''.replace( "<CORRID_EFF>", eff_corr).replace( "<CORRID_WP>", btag_wps).replace( "<CORRID_H>", btagSF_heavy).replace( "<CORRID_L>", btagSF_light).replace("<era>", self.era)
         ROOT.gInterpreter.Declare(to_declare )
 
-        ROOT.gInterpreter.Declare( '''ROOT::RVec<float> btagSF_fixedWP_<era>_syst( const ROOT::RVec<int>& flavs, const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, ROOT::RVec<float>& disc, std::string syst, std::string syst_flavor){
-        ROOT::RVec<float> ret={1.,1.};
+        ROOT.gInterpreter.Declare( '''ROOT::RVecF btagSF_fixedWP_<era>_syst( const ROOT::RVec<int>& flavs, const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, ROOT::RVec<float>& disc, std::string syst, std::string syst_flavor){
+        ROOT::RVecF ret={1.,1.};
         ret[0]=btagSF_fixedWP_<era>( flavs, pts, etas, disc, "up"   + syst, syst_flavor);
         ret[1]=btagSF_fixedWP_<era>( flavs, pts, etas, disc, "down" + syst, syst_flavor);
         return ret;
@@ -82,11 +80,12 @@ class BTagSFFixedWPDefine( Define ):
         try:
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"central"').replace("<syst_flavor>", '""').replace("<era>", self.era))
             if self.doSyst:
-                for syst in ['_correlated', "_decorrelated"]:
-                    for flavor in ['light', 'heavy']:
+                
+                for flavor,systs in [ ('heavy', ['_correlated', "_uncorrelated"]), ( 'light', [ ""])]:
+                    for syst in systs:
                         rdf=rdf.Vary( self.name,
-                                      self.expr.replace("<syst>", syst).replace(f"leptonSF_{self.era}", f"leptonSF_{self.era}_syst"),
-                                      variationTags=['up', 'down'], variationName=f"CMS_eff_ttHl_{syst}")
+                                      self.expr.replace("<era>", f"{self.era}_syst").replace( "<syst_flavor>",f'"{flavor}"').replace("<syst>", f'"{syst}"'),
+                                      variationTags=['up', 'down'], variationName=f"CMS_eff_ttHbtag_{syst}_{flavor}")
             return rdf
            
         
