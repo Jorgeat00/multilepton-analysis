@@ -1,10 +1,12 @@
 import ROOT 
 import CMGRDF
 from CMGRDF import Cut, AddWeight, Data, DataSample, MCSample, DataDrivenSample, Process, Define, Flow, ReDefine
+
 from utils.dataDriven import FlipRateDefine, FakeRateDefine
-from utils.jmeUncertainties import JMEUncertaintiesDefine
 from utils.leptonScaleFactors import LeptonScaleFactorDefine, ElectronRecoSFDefine
 from utils.btagSF import BTagSFFixedWPDefine
+from CMGRDF.cms.jmeUncertainties import JMEUncertaintiesDefine
+
 
 P0="/data/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/"
 P = P0 + "/{era}/{name}.root"

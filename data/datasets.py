@@ -2,7 +2,7 @@ import ROOT
 import CMGRDF
 from CMGRDF import Cut, AddWeight, Data, DataSample, MCSample, DataDrivenSample, Process, Define
 from utils.dataDriven import FlipRateDefine, FakeRateDefine
-from utils.jmeUncertainties import JMEUncertaintiesDefine
+from CMGRDF.cms.jmeUncertainties import JMEUncertaintiesDefine
 
 P0="/eos/cms/store/cmst3/user/sesanche/NanoTrees_forCMGRDF_100524/"
 P = P0 + "/{era}/{name}.root"
