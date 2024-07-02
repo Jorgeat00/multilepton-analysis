@@ -83,7 +83,6 @@ class JMEUncertaintiesDefine( Define ):
         
     def init(self ):
         
-
         if self.doMET:
             configCls = calcConfigs.METVariations
         else:
@@ -100,10 +99,11 @@ class JMEUncertaintiesDefine( Define ):
             config.jsonFileSmearingTool="/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/JME/jer_smear.json.gz"
             if self.doMET:
                 config.isT1SmearedMET=True
-        ROOT.gROOT.ProcessLine(f"auto cmgJMECalc{self.suffix} = {config.cppConstruct}")
 
+        ROOT.gROOT.ProcessLine(f"{config.calcClass} cmgJMECalc{self.suffix} = {config.cppConstruct}")
 
         self._init=True
+
 
     def _attach( self, rdf) :
         if not self._init:
@@ -132,7 +132,7 @@ class JMEUncertaintiesDefine( Define ):
                         rdf=rdf.Vary( "Jet_pt", "ROOT::VecOps::RVec<ROOT::VecOps::RVec<float>>({ ak4JetVars.pt(%d), ak4JetVars.pt(%d)})"%(2*ijer+1,2*ijer+2),
                                       variationTags=["up", "down"], variationName="JER%s"%ijer)
                     for isource, source in enumerate( self.uncSources ):
-                        rdf=rdf.Vary( "Jet_pt", "ROOT::VecOps::RVec<ROOT::RVecD>({ ak4JetVars.pt(%d), ak4JetVars.pt(%d)})"%(2*isource+2*njer+1,2*isource+2*njer+2),
+                        rdf=rdf.Vary( "Jet_pt", "ROOT::VecOps::RVec<ROOT::VecOps::RVec<float>>({ ak4JetVars.pt(%d), ak4JetVars.pt(%d)})"%(2*isource+2*njer+1,2*isource+2*njer+2),
                                       variationTags=["up", "down"], variationName="JES%s"%source)
             return rdf
         
