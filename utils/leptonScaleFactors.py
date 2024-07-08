@@ -3,25 +3,30 @@ import ROOT
 
 from CMGRDF.flow import Define
 from CMGRDF.CorrectionlibFactory import CorrectionlibFactory
-from CMGRDF.cms.eras import run2eras
+from CMGRDF.cms.eras import run2eras, run3eras
 
 class LeptonScaleFactorDefine( Define ):
-    def __init__(self, era, nlep, doSyst, **options):
-        super().__init__( "leptonSF_weight",
-                          f"leptonSF_{era}( LepFO_pt, LepFO_eta, LepFO_pdgId, {nlep}, <syst>)",
+    def __init__(self, nlep, doSyst, **options):
+        if len(options['eras']) != 1:
+            raise RuntimeError("Can only use LeptonScaleFactorDefine for a single era")
+        self.era=options['eras'][0]
+
+        super().__init__( f"leptonSF_weight_{nlep}l",
+                          f"leptonSF_{self.era}( LepFO_pt, LepFO_eta, LepFO_pdgId, {nlep}, <syst>)",
                           onData=False, onDataDriven=False, **options)
 
-
-        self.era=era
+        
         self._fname = f"data/leptonSF_{self.era}.json.gz"
         self._corrname = f"leptonSF" 
         self.doSyst=doSyst
         self._init = False
 
     def init( self ):
+
         leptonCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True, access_method="compound().at" )[0]
-        
-        ROOT.gInterpreter.Declare('''float leptonSF_<era>(const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
+
+        if not hasattr(ROOT, f'leptonSF_{self.era}'): # we may load this several time, one for each nlep
+            ROOT.gInterpreter.Declare('''float  leptonSF_<era>(const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         float sf=1.;
         std::string channel_str = ( nlep == 2) ? "2lss" : "3l";
         for (int i=0; i<nlep; ++i){
@@ -31,7 +36,7 @@ class LeptonScaleFactorDefine( Define ):
         return sf;
 }'''.replace( "<era>", self.era).replace( "<CORRID>", leptonCorrector))
 
-        ROOT.gInterpreter.Declare('''ROOT::RVec<float> leptonSF_<era>_syst( const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
+            ROOT.gInterpreter.Declare('''ROOT::RVec<float> leptonSF_<era>_syst( const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         ROOT::RVec<float> ret={1.,1.};
         ret[0]=leptonSF_<era>(pts,etas,pdgIds,nlep,syst+"up");
         ret[1]=leptonSF_<era>(pts,etas,pdgIds,nlep,syst+"dn");
@@ -60,13 +65,17 @@ class LeptonScaleFactorDefine( Define ):
 
 
 class ElectronRecoSFDefine( Define ):
-    def __init__(self, era, nlep, doSyst, **options):
-        super().__init__( "leptonSFreco_weight",
-                          f"leptonSF_reco_{era}( LepFO_pt, LepFO_eta, LepFO_pdgId, {nlep}, <syst>)",
+    def __init__(self, nlep, doSyst, **options):
+
+        if len(options['eras']) != 1:
+            raise RuntimeError("Can only use ElectronRecoSFDefine for a single era")
+        self.era=options['eras'][0]
+
+
+        super().__init__( f"leptonSFreco_weight_{nlep}l",
+                          f"leptonSF_reco_{self.era}( LepFO_pt, LepFO_eta, LepFO_pdgId, {nlep}, <syst>)",
                           onData=False, onDataDriven=False, **options)
 
-
-        self.era=era
         self._fname = f"data/electron_{self.era}.json"
         self._corrname = f"Electron-ID-SF" 
         self.doSyst=doSyst
@@ -113,4 +122,8 @@ class ElectronRecoSFDefine( Define ):
             print(f"ERROR attaching Define({self.name}, {self.expr}")
             raise
             
+
+leptonSFsequences       = [ LeptonScaleFactorDefine(nlep, True, eras=[era]) for era in  run2eras+run3eras for nlep in [2,3]]
+leptonSFsequences.extend( [ ElectronRecoSFDefine(nlep, True, eras=[era]) for era in  run3eras for nlep in [2,3]])
+leptonSFsequences.extend( [ Define(f"leptonSFreco_weight_{nlep}l", "1", eras=[era], onData=False, onDataDriven=False) for era in  run2eras for nlep in [2,3]]) # reco-corrections are already included in the run 2 json
 
