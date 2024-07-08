@@ -1,0 +1,37 @@
+from CMGRDF import Cut, AddWeight, Data, DataSample, MCSample, DataDrivenSample, Process, Define, Flow, ReDefine
+from CMGRDF.cms.jmeUncertainties import JMEUncertaintiesDefine
+from CMGRDF.cms.eras import run2eras, run3eras, suberas_perera
+
+jetAlgoPerEra = dict( [(era, "AK4PFchs") for era in run2eras] + [(era, "AK4PFPuppi") for era in run3eras])
+metNamePerEra = dict( [(era, "MET") for era in run2eras] + [(era, "PuppiMET") for era in run3eras])
+
+
+# first we hardcode some variable to zero (as done in nanoaodtools, until these inputs are added to nano)
+
+jme_sequences = [ Define( f'CorrT1METJet_{var}', '0.0*CorrT1METJet_rawPt') for var in ['neEmEF', 'chEmEF']] 
+
+# then, data needs dummy variables to prevent the thing from crashing
+jme_sequences.extend( [Define(f"GenJet_{var}", "0*Jet_pt-99.", onMC=False) for var in [ 'pt', 'eta', 'phi', 'mass']])
+jme_sequences.extend( [Define( f"Jet_{var}", "0*Jet_pt -99.", onMC=False) for var in ['partonFlavour', 'genJetIdx']])
+
+# run2 samples have a different name
+jme_sequences.append( Define("Rho_fixedGridRhoFastjetAll", "fixedGridRhoFastjetAll", eras=run2eras) )
+
+# run3 samples have uncl variations stored differently :)
+met_run3=metNamePerEra["2022"] # we assume we wont have different met in 2023. it should crash if we did anyway
+jme_sequences.append( Define(f"{met_run3}_MetUnclustEnUpDeltaX", f"{met_run3}_ptUnclusteredUp*TMath::Cos({met_run3}_phiUnclusteredUp)-{met_run3}_pt*TMath::Cos({met_run3}_phi)", eras=run3eras))
+jme_sequences.append( Define(f"{met_run3}_MetUnclustEnUpDeltaY", f"{met_run3}_ptUnclusteredUp*TMath::Sin({met_run3}_phiUnclusteredUp)-{met_run3}_pt*TMath::Sin({met_run3}_phi)", eras=run3eras))
+                             
+
+# no we go into the meat
+for era in run2eras+run3eras:
+    for subera in suberas_perera[era]:
+        # adding a sequence per era,subera for data. first met and then jets
+        jme_sequences.append(JMEUncertaintiesDefine(doMET=True,jetAlgo=jetAlgoPerEra[era] , suffix="data_%s_%s"%(era,subera)     , eras=[era], suberas=[subera], onMC=False, onData=True, onDataDriven=True, metcollection=metNamePerEra[era]))
+        jme_sequences.append(JMEUncertaintiesDefine(doMET=False,jetAlgo=jetAlgoPerEra[era], suffix="data_jets_%s_%s"%(era,subera), eras=[era], suberas=[subera], onMC=False, onData=True, onDataDriven=True, metcollection=metNamePerEra[era]))
+
+    # adding a sequence per era for MC. first met and then jets
+    jme_sequences.append( JMEUncertaintiesDefine(doMET=True ,jetAlgo=jetAlgoPerEra[era],suffix="mc_%s"%era     , doSyst=True, onMC=True, onData=False, onDataDriven=False, eras=[era], metcollection=metNamePerEra[era] ))
+    jme_sequences.append( JMEUncertaintiesDefine(doMET=False,jetAlgo=jetAlgoPerEra[era],suffix="mc_jets_%s"%era, doSyst=True, onMC=True, onData=False, onDataDriven=False, eras=[era], metcollection=metNamePerEra[era] ))
+
+
