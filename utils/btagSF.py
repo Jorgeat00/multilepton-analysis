@@ -3,23 +3,34 @@ import ROOT
 
 from CMGRDF.flow import Define
 from CMGRDF.CorrectionlibFactory import CorrectionlibFactory
-from CMGRDF.cms.eras import run2eras
+from CMGRDF.cms.eras import run2eras, run3eras
 
 era_mapping = {
     "2022"   :  "2022_Summer22",
     "2022EE" :  "2022_Summer22EE",
+    "2018"   :  "2018_UL",
+    "2017"   :  "2017_UL",
+    "2016"   :  "2016postVFP_UL",
+    "2016APV":  "2016preVFP_UL",
 }
+
+lightSFperEra=dict( [ (era, 'light') for era in run3eras] + [ (era, 'incl') for era in run2eras] )
     
 
 class BTagSFFixedWPDefine( Define ):
-    def __init__(self, era, doSyst, jetCol="SelJet", disc="btagDeepFlavB", disc_json='deepJet',  **options):
+    def __init__(self, doSyst, jetCol="SelJet", disc="btagDeepFlavB", disc_json='deepJet',  **options):
+
+        if len(options['eras']) != 1:
+            raise RuntimeError("Can only use BTagSFFixedWPDefine for a single era")
+        self.era=options['eras'][0]
+
+
         super().__init__( "btagSF_fixedWP",
                           f"btagSF_fixedWP_<era>( {jetCol}_hadronFlavour, {jetCol}_pt, {jetCol}_eta, {jetCol}_{disc}, <syst>, <syst_flavor> )",
                           onData=False, onDataDriven=False, **options)
 
-        self.era=era
         self._fname = f"/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/BTV/{era_mapping[self.era]}/btagging.json.gz"
-        self._fname_eff = f"data/btagging_eff_{era}.json.gz"
+        self._fname_eff = f"data/btagging_eff_{self.era}.json.gz"
         self.disc_json=disc_json
         self.doSyst=doSyst
         self._init=False
@@ -27,7 +38,7 @@ class BTagSFFixedWPDefine( Define ):
 
     def init( self ):
         btagSF_heavy = CorrectionlibFactory.loadCorrector( self._fname    , f"{self.disc_json}_comb" , check=True)[0]
-        btagSF_light = CorrectionlibFactory.loadCorrector( self._fname    , f"{self.disc_json}_light", check=True)[0]
+        btagSF_light = CorrectionlibFactory.loadCorrector( self._fname    , f"{self.disc_json}_{lightSFperEra[self.era]}", check=True)[0]
         btag_wps     = CorrectionlibFactory.loadCorrector( self._fname    , f"{self.disc_json}_wp_values", check=True)[0]
         eff_corr     = CorrectionlibFactory.loadCorrector( self._fname_eff, f"btageff", check=True)[0]
 
@@ -47,18 +58,22 @@ class BTagSFFixedWPDefine( Define ):
                 float sf = corr_set->evaluate({thesyst, "L", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
                 numerator  *= 1-<CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])});
                 denominator*= 1-<CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})*sf;
+                std::cout << "fails loose " << numerator << " denomiantor " << denominator << " sf=" << sf << std::endl;
             }
             else if (disc[ijet] < wp_s[1]){ // passes loose, fails medium
                 float sf_l = corr_set->evaluate({thesyst, "L", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
                 float sf_m = corr_set->evaluate({thesyst, "M", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
-                numerator   *= <CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})-<CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])}); 
-                denominator *= <CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})*sf_m-<CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})*sf_l; 
+                numerator   *= <CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})-<CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])}); 
+                denominator *= <CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})*sf_l-<CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})*sf_m; 
+                std::cout << "pases loose, fails medium " << numerator << " denomiantor " << denominator << " sf=" << sf_l << std::endl;
             } 
             else{ // passes medium. dont correct for the tight here, but could be extended
                 float sf_m = corr_set->evaluate({thesyst, "M", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
                 numerator   *= <CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])}); 
                 denominator *= <CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})*sf_m; 
+                std::cout << "pases medium " << numerator << " denomiantor " << denominator << " sf=" << sf_m << std::endl;
             }
+            std::cout << "ratio is " << numerator/denominator << std::endl;
 
         }
         return numerator/denominator;
@@ -93,3 +108,5 @@ class BTagSFFixedWPDefine( Define ):
             print(f"ERROR attaching Define({self.name}, {self.expr}")
             raise
 
+
+btagsf_sequences = [ BTagSFFixedWPDefine( True, eras=[era] ) for era in run2eras + run3eras]
