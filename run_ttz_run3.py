@@ -44,7 +44,7 @@ cuts=[         AddWeight("prescaleFromSkim", "prescaleFromSkim", onData=True, on
                Cut( "thirdleptonveto", "NlooseLep == 2"),
                Cut( "zpeak", "TMath::Abs( mZ1_FO - 91.16) < 15"),
                Cut( "OS", "(LepFO_pdgId[0]*LepFO_pdgId[1]) < 0"),
-               AddWeight("mcWeight", "puWeight*leptonSF_weight*leptonSFreco_weight*btagSF_fixedWP", onData=False, onDataDriven=False), 
+               AddWeight("mcWeight", "puWeight*leptonSF_weight*leptonSFreco_weight*btagSF_fixedWP", onData=False, onDataDriven=False),
                
 ]
 
@@ -64,21 +64,21 @@ cuts_2l_mm = Flow("SR_2l_mm",
                   )
 
 plots_3l = [
-    Plot("totWeight", "0", (1,-0.5,0.5)),
-    Plot("Lep2_pt", "LepFO_pt[1]", (15,10.,180.)),
-    Plot("btagSF_forPlot", "btagSF_forPlot", (50,0.5,1.5)),
+    #Plot("totWeight", "0", (1,-0.5,0.5)),
+    #Plot("Lep2_pt", "LepFO_pt[1]", (15,10.,180.)),
+    #Plot("btagSF_forPlot", "btagSF_forPlot", (50,0.5,1.5)),
     Plot("nBJetLoose25", "nBJetLoose25", (5,-0.5,4.5)),
     Plot("nBJetMedium25", "nBJetMedium25", (5,-0.5,4.5)),
     Plot("nJet25", "nJet25", (5,-0.5,4.5)),
-    Plot("nJet30", "nJet30", (5,-0.5,4.5)),
+    #Plot("nJet30", "nJet30", (5,-0.5,4.5)),
+    Plot("PuppiMET_pt", "PuppiMET_pt", (50,0.,200.)),
 ]
-
 
 maker = Processor()
 maker.book(all_data  , lumi, cuts_2l_ee  , plots_3l  , eras=eras, withUncertainties=True)
 maker.book(all_data  , lumi, cuts_2l_em  , plots_3l  , eras=eras, withUncertainties=True)
 maker.book(all_data  , lumi, cuts_2l_mm  , plots_3l  , eras=eras, withUncertainties=True)
-results=maker.runPlots()
+results=maker.runPlots(debug=True)
 PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True).printSet(results, "plots_1906_nobtagsf/{flow}/{era}",  maxRatioRange=(0.5,1.5), showRatio=True) 
 
 
