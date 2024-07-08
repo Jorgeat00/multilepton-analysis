@@ -48,33 +48,32 @@ class BTagSFFixedWPDefine( Define ):
         vector<double> wp_s = { <CORRID_WP>->evaluate({"L"}),<CORRID_WP>->evaluate({"M"})};
 
         for (int ijet=0; ijet<flavs.size(); ++ijet){
-
             auto corr_set = (flavs[ijet] >= 4) ? <CORRID_H> : <CORRID_L>;
             std::string thesyst = syst;
             if (syst_flavor == "light" && flavs[ijet] >= 4) thesyst = "central";
             else if (syst_flavor == "heavy" && flavs[ijet] < 4) thesyst = "central";
 
             if (disc[ijet] < wp_s[0]){  // fails loose
-                float sf = corr_set->evaluate({thesyst, "L", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
-                numerator  *= 1-<CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])});
-                denominator*= 1-<CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})*sf;
-                std::cout << "fails loose " << numerator << " denomiantor " << denominator << " sf=" << sf << std::endl;
-            }
-            else if (disc[ijet] < wp_s[1]){ // passes loose, fails medium
                 float sf_l = corr_set->evaluate({thesyst, "L", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
-                float sf_m = corr_set->evaluate({thesyst, "M", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
-                numerator   *= <CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})-<CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])}); 
-                denominator *= <CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})*sf_l-<CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})*sf_m; 
-                std::cout << "pases loose, fails medium " << numerator << " denomiantor " << denominator << " sf=" << sf_l << std::endl;
-            } 
-            else{ // passes medium. dont correct for the tight here, but could be extended
-                float sf_m = corr_set->evaluate({thesyst, "M", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
-                numerator   *= <CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])}); 
-                denominator *= <CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])})*sf_m; 
-                std::cout << "pases medium " << numerator << " denomiantor " << denominator << " sf=" << sf_m << std::endl;
-            }
-            std::cout << "ratio is " << numerator/denominator << std::endl;
+                float eff_l = <CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])});
 
+                numerator  *= (1-eff_l*sf_l);
+                denominator*= (1-eff_l);
+            }
+            else if ( disc[ijet] < wp_s[1]){ // passes loose but fails medium
+                 float sf_l = corr_set->evaluate({thesyst, "L", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
+                 float sf_m = corr_set->evaluate({thesyst, "M", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
+                 float eff_l = <CORRID_EFF>->evaluate({"L", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])});
+                 float eff_m = <CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])});
+                 numerator   *=(sf_l*eff_l - sf_m*eff_m);
+                 denominator *=(eff_l - eff_m);
+            }
+            else{ // passes medium. dont correct for the tight here, but could be extended
+                 float sf_m = corr_set->evaluate({thesyst, "M", flavs[ijet], TMath::Abs( etas[ijet] ), pts[ijet]});
+                 float eff_m = <CORRID_EFF>->evaluate({"M", flavs[ijet], TMath::Abs(etas[ijet]), TMath::Min( float(999.), pts[ijet])});
+                 numerator  *= eff_m*sf_m;
+                 denominator*= eff_m;
+            }
         }
         return numerator/denominator;
 }'''.replace( "<CORRID_EFF>", eff_corr).replace( "<CORRID_WP>", btag_wps).replace( "<CORRID_H>", btagSF_heavy).replace( "<CORRID_L>", btagSF_light).replace("<era>", self.era)
