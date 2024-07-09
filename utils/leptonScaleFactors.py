@@ -84,7 +84,8 @@ class ElectronRecoSFDefine( Define ):
     def init( self ):
         leptonCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True )[0]
         
-        ROOT.gInterpreter.Declare('''float leptonSF_reco_<era>(const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
+        if not hasattr(ROOT, f'leptonSF_reco_{self.era}'): # we may load this several time, one for each nlep
+            ROOT.gInterpreter.Declare('''float leptonSF_reco_<era>(const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         float sf=1.;
 
         for (int i=0; i<nlep; ++i){
@@ -97,7 +98,7 @@ class ElectronRecoSFDefine( Define ):
         return sf;
 }'''.replace( "<era>", self.era).replace( "<CORRID>", leptonCorrector).replace("<YEARKEY>", '"2022Re-recoBCD"' if self.era == "2022" else '"2022Re-recoE+PromptFG"'))
 
-        ROOT.gInterpreter.Declare('''ROOT::RVec<float> leptonSF_reco_<era>_syst( const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
+            ROOT.gInterpreter.Declare('''ROOT::RVec<float> leptonSF_reco_<era>_syst( const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         ROOT::RVec<float> ret={1.,1.};
         ret[0]=leptonSF_reco_<era>(pts,etas,pdgIds,nlep,"sfup");
         ret[1]=leptonSF_reco_<era>(pts,etas,pdgIds,nlep,"sfdn");
