@@ -14,8 +14,8 @@ PMCs = []
 
 all_data=[]
 data_samples = { 
-    '2022'   : ["EGamma_Run2022C","EGamma_Run2022D","MuonEG_Run2022C","MuonEG_Run2022D","Muon_Run2022C","Muon_Run2022D", "DoubleMuon_Run2022C", "SingleMuon_Run2022C"],
-    '2022EE' : ["EGamma_Run2022G","MuonEG_Run2022G","Muon_Run2022G", "EGamma_Run2022E","EGamma_Run2022F","MuonEG_Run2022E","MuonEG_Run2022F","Muon_Run2022E","Muon_Run2022F",],
+    '2022'   : [("C", "EGamma_Run2022C"), ("D", "EGamma_Run2022D"),("C", "MuonEG_Run2022C"),("D", "MuonEG_Run2022D"), ("C", "Muon_Run2022C"),("D", "Muon_Run2022D"), ("C", "DoubleMuon_Run2022C"), ("C","SingleMuon_Run2022C")],
+    '2022EE' : [("G","EGamma_Run2022G"),("G", "MuonEG_Run2022G"),("G", "Muon_Run2022G"), ( "E", "EGamma_Run2022E"), ("F", "EGamma_Run2022F"),("E", "MuonEG_Run2022E"),("F", "MuonEG_Run2022F"),("E","Muon_Run2022E"),("F", "Muon_Run2022F")],
 }
 
 all_processes = {
@@ -51,9 +51,9 @@ colors={
 
 for era in [ '2022', '2022EE']:
     data_datasets=[]
-    for sample in data_samples[era]:
+    for subera, sample in data_samples[era]:
         
-        data_datasets.append( DataSample( sample, P, friends=PFs, eras=[era]))
+        data_datasets.append( DataSample( sample, P, friends=PFs, eras=[era], subera=subera))
     
     all_data.append( Data( data_datasets ) ) 
     for proc in all_processes:
