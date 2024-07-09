@@ -29,7 +29,7 @@ class LeptonScaleFactorDefine( Define ):
             ROOT.gInterpreter.Declare('''float  leptonSF_<era>(const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         float sf=1.;
         std::string channel_str = ( nlep == 2) ? "2lss" : "3l";
-        for (int i=0; i<nlep; ++i){
+        for (int i=0; i<min(int(nlep),int(pdgIds.size())); ++i){
             sf*=<CORRID>->evaluate({TMath::Abs(etas[i]), TMath::Max(float(10.1),TMath::Min(float(119.),float(pts[i]))), syst, TMath::Abs(pdgIds[i]), channel_str});
         }
 
@@ -88,7 +88,7 @@ class ElectronRecoSFDefine( Define ):
             ROOT.gInterpreter.Declare('''float leptonSF_reco_<era>(const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         float sf=1.;
 
-        for (int i=0; i<nlep; ++i){
+        for (int i=0; i<min(int(nlep),int(pdgIds.size())); ++i){
             if (TMath::Abs(pdgIds[i]) == 13) continue;
             for (auto& patch_string : {"RecoBelow20", "Reco20to75", "RecoAbove75"}){
                 sf*=<CORRID>->evaluate({<YEARKEY>, syst, patch_string, etas[i], pts[i]});
@@ -101,7 +101,7 @@ class ElectronRecoSFDefine( Define ):
             ROOT.gInterpreter.Declare('''ROOT::RVec<float> leptonSF_reco_<era>_syst( const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         ROOT::RVec<float> ret={1.,1.};
         ret[0]=leptonSF_reco_<era>(pts,etas,pdgIds,nlep,"sfup");
-        ret[1]=leptonSF_reco_<era>(pts,etas,pdgIds,nlep,"sfdn");
+        ret[1]=leptonSF_reco_<era>(pts,etas,pdgIds,nlep,"sfdown");
         return ret;
 }
 '''.replace( "<era>", self.era)) 
