@@ -48,6 +48,7 @@ class BTagSFFixedWPDefine( Define ):
         vector<double> wp_s = { <CORRID_WP>->evaluate({"L"}),<CORRID_WP>->evaluate({"M"})};
 
         for (int ijet=0; ijet<flavs.size(); ++ijet){
+            if (TMath::Abs( etas[ijet] ) > 2.4) continue;
             auto corr_set = (flavs[ijet] >= 4) ? <CORRID_H> : <CORRID_L>;
             std::string thesyst = syst;
             if (syst_flavor == "light" && flavs[ijet] >= 4) thesyst = "central";
