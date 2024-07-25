@@ -1,4 +1,5 @@
 from CMGRDF import *
+from CMGRDF.flow import DefineOnlyIfMissing
 from collections import OrderedDict
 
 triggerGroups_dict=OrderedDict(
@@ -105,4 +106,7 @@ trigger_definition_sequence = []
 
 for key, trigger_dict in triggerGroups_dict.items():
     for era, path_list in trigger_dict.items():
+        for path in path_list:
+            trigger_definition_sequence.append(DefineOnlyIfMissing( path, "0")) # dont do anything if they already exist
+
         trigger_definition_sequence.append( Define( key, "|".join( path_list ), eras=[era]))
