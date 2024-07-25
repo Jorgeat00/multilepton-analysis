@@ -46,19 +46,16 @@ tau_selection=[
 ]
 
 
-jet_counting=[
+jet_common=[
+    DefineSkimmedCollection("SelJet", "Jet", mask="Jet_isSelected & (Jet_pt>25)", members=( 'eta', 'phi', 'pt', 'btagDeepFlavB', 'mass', 'rawFactor', 'area', 'jetId'), optMembers=['hadronFlavour', 'partonFlavour']),
     Define("nJet25", "Sum( (SelJet_pt > 25) > 0)"),
     Define("nJet30", "Sum( (SelJet_pt > 30) > 0)"),
-    Define("nBJetLoose25", "Sum( ( (SelJet_pt > 25) & (SelJet_btagDeepFlavB > bTagCut_loose) ) > 0) "),
-    Define("nBJetMedium25", "Sum( ( (SelJet_pt > 25) & (SelJet_btagDeepFlavB > bTagCut_medium) ) > 0) "),
+    Define("nBJetLoose25", "Sum( ( (SelJet_pt > 25) & (abs(SelJet_eta) < 2.4) & (SelJet_btagDeepFlavB > bTagCut_loose) ) > 0) "),
+    Define("nBJetMedium25", "Sum( ( (SelJet_pt > 25) & (abs(SelJet_eta) < 2.4) & (SelJet_btagDeepFlavB > bTagCut_medium) ) > 0) "),
+    DefineP4("SelJet"),
 ]
 
-jet_selection=[
-    Define("Jet_isSelected", "(Jet_pt > 20) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx)) & (cleanByIndex(nJet,TauFO_jetIdx>=0,TauFO_jetIdx)) & (Jet_jetId > 0)"),
-    DefineSkimmedCollection("SelJet", "Jet", mask="Jet_isSelected & (Jet_pt>25) & (abs(Jet_eta) < 2.4)", members=( 'eta', 'phi', 'pt', 'btagDeepFlavB', 'mass', 'rawFactor', 'area', 'jetId'), optMembers=['hadronFlavour', 'partonFlavour']),
-] + jet_counting
+jet_selection=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 2.4) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx)) & (cleanByIndex(nJet,TauFO_jetIdx>=0,TauFO_jetIdx)) & (Jet_jetId > 0)")] + jet_common
 
-jet_selection_notau=[
-    Define("Jet_isSelected", "(Jet_pt > 20) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0)"),
-    DefineSkimmedCollection("SelJet", "Jet", mask="Jet_isSelected & (Jet_pt>25) & (abs(Jet_eta) < 2.4)", members=( 'eta', 'phi', 'pt', 'btagDeepFlavB', 'mass', 'rawFactor', 'area', 'jetId'), optMembers=['hadronFlavour', 'partonFlavour']),
-] + jet_counting
+jet_selection_notau=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 2.4) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0)")] + jet_common
+jet_selection_forward=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 5.0) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0)")] + jet_common + [ Define("SelJet_isCentral", "(abs(SelJet_eta) < 2.4)")]
