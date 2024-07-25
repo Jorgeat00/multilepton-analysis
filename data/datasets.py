@@ -14,8 +14,8 @@ data_3l  =[]
 
 
 prompt_processes = {
-    "Rares" : ( [ ( x, "xsec") for x in "VHToNonbb,TTTT,TTWH,TZQToLL,WWW,WWZ,WZG,WZZ,ZZZ,tWll_tlep_wlep,tWll_tlep_whad,tWll_thad_wlep".split(",")], ROOT.kAzure-9), # GGHZZ4L,
-    "ttH"   : ( [ ("TTHnobb_fxfx", "xsec")], ROOT.kOrange+10),
+    "Rares" : ( [ ( x, "xsec") for x in "VHToNonbb,TTTT,TTWH,WWW,WWZ,WZG,WZZ,ZZZ,tWll_tlep_wlep,tWll_tlep_whad,tWll_thad_wlep,TTHnobb_fxfx".split(",")], ROOT.kAzure-9), # GGHZZ4L,
+    "tZq"   : ( [ ("TZQToLL", "xsec")], ROOT.kRed),
     "TTWW"  : ( [ ("TTWW", "0.006981")], ROOT.kGreen),
     "TTZ"   : ( [ ("TTZToLLNuNu_amc", "0.281"), ( "TTZToLLNuNu_m1to10", "0.082"), ( "TTSemi_pow", "xsec"), ("TTLep_pow", "xsec")], ROOT.kSpring+2),  
     "TTW"   : ( [ ("TTWToLNu_fxfx", "0.1960"), ( "TTWJetsToLNu_EWK_5f_NLO","xsec")], ROOT.kGreen-5),
