@@ -46,7 +46,7 @@ class FlipRateDefine( Define ):
 class FakeRateDefine( Define ):
     def __init__(self, era, nlep, doSyst, **options):
         super().__init__( f"fake_rate_weight_{nlep}l",
-                          f"fake_rate_weight_{nlep}l_{era}(" + ",".join( [f" LepFO_conePt[{i}], LepFO_eta[{i}], LepFO_pdgId[{i}], LepFO_isTight[{i}] " for i in range(nlep)] ) + ")",
+                          f"fake_rate_weight_{nlep}l_{era if '2016' not in era else '2016APV_2016'}(" + ",".join( [f" LepFO_conePt[{i}], LepFO_eta[{i}], LepFO_pdgId[{i}], LepFO_isTight[{i}] " for i in range(nlep)] ) + ")",
                           onData=False, onDataDriven=True, onMC=True, **options)
         self.era=era if '2016' not in era else "2016APV_2016"
         self._init = False
@@ -56,6 +56,8 @@ class FakeRateDefine( Define ):
         self.doSyst=doSyst
         
     def init( self ):
+        if hasattr(ROOT, f"fake_rate_weight_{self.nlep}l_{self.era}"):
+            return 
         fakeRateCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True )[0]
         variations=[ 'norm', ['_up', '_down']] , [ 'be', ['_be1', '_be2']] , [ 'pt', ['_pt1', '_pt2']]
         if self.nlep == 2:
