@@ -96,11 +96,12 @@ class BTagSFFixedWPDefine( Define ):
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"central"').replace("<syst_flavor>", '""').replace("<era>", self.era))
             if self.doSyst:
                 
-                for flavor,systs in [ ('heavy', ['_correlated', "_uncorrelated"]), ( 'light', [ ""])]:
+                for flavor,systs in [ ('heavy', ['_correlated',"_uncorrelated"]), ( 'light', [ ""])]:
                     for syst in systs:
+                        variationName=syst+( "%s"%self.era if "uncorrelated" in syst else "")
                         rdf=rdf.Vary( self.name,
                                       self.expr.replace("<era>", f"{self.era}_syst").replace( "<syst_flavor>",f'"{flavor}"').replace("<syst>", f'"{syst}"'),
-                                      variationTags=['up', 'down'], variationName=f"CMS_eff_ttHbtag_{syst}_{flavor}")
+                                      variationTags=['up', 'down'], variationName=f"CMS_eff_ttHl_btag{syst}_{flavor}")
             return rdf
            
         
