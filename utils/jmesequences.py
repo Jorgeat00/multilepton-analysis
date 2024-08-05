@@ -31,7 +31,9 @@ for era in run2eras+run3eras:
         jme_sequences.append(JMEUncertaintiesDefine(doMET=False,jetAlgo=jetAlgoPerEra[era], suffix="data_jets_%s_%s"%(era,subera), eras=[era], suberas=[subera], onMC=False, onData=True, onDataDriven=True, metcollection=metNamePerEra[era]))
 
     # adding a sequence per era for MC. first met and then jets
-    jme_sequences.append( JMEUncertaintiesDefine(doMET=True ,jetAlgo=jetAlgoPerEra[era],suffix="mc_%s"%era     , doSyst=True, onMC=True, onData=False, onDataDriven=False, eras=[era], metcollection=metNamePerEra[era] ))
-    jme_sequences.append( JMEUncertaintiesDefine(doMET=False,jetAlgo=jetAlgoPerEra[era],suffix="mc_jets_%s"%era, doSyst=True, onMC=True, onData=False, onDataDriven=False, eras=[era], metcollection=metNamePerEra[era] ))
+    theera="2016" if era == "2016APV" else era
+    uncSources=["Regrouped_HF", f"Regrouped_BBEC1_{theera}", "FlavorPureGluon", "FlavorPureQuark", "FlavorPureCharm", "FlavorPureBottom", f"Regrouped_RelativeSample_{theera}", "Regrouped_EC2", f"Regrouped_HF_{theera}", "Regrouped_RelativeBal", f"Regrouped_Absolute_{theera}", "Regrouped_BBEC1", f"Regrouped_EC2_{theera}", "Regrouped_Absolute"] 
+    jme_sequences.append( JMEUncertaintiesDefine(doMET=True ,jetAlgo=jetAlgoPerEra[era],suffix="mc_%s"%era     , doSyst=True, onMC=True, onData=False, onDataDriven=False, eras=[era], metcollection=metNamePerEra[era], splitJER=True, uncSources=uncSources ))
+    jme_sequences.append( JMEUncertaintiesDefine(doMET=False,jetAlgo=jetAlgoPerEra[era],suffix="mc_jets_%s"%era, doSyst=True, onMC=True, onData=False, onDataDriven=False, eras=[era], metcollection=metNamePerEra[era], splitJER=True, uncSources=uncSources))
 
 
