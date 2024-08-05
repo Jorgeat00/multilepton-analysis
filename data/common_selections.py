@@ -8,24 +8,28 @@ run2eras=[ "2016APV", "2016", "2017", "2018"]
 run3eras=["2022", "2022EE"]
 
 lepton_selection = [
+    Define(  "mvaelwp", "0.9", eras=run2eras),
+    Define(  "mvamuwp", "0.85", eras=run2eras),
     [Define( "bTagCut_loose" , "%f"%_btagWPs[f"DeepFlav_UL{era}_L"][1], eras=[era]) for era in run2eras + run3eras],
     [Define( "bTagCut_medium", "%f"%_btagWPs[f"DeepFlav_UL{era}_M"][1], eras=[era]) for era in run2eras + run3eras],
     [Define( "bTagCut_tight" , "%f"%_btagWPs[f"DeepFlav_UL{era}_T"][1], eras=[era]) for era in run2eras + run3eras],
     # Run 2 selection
-    Define(  "LepGood_conePt", "conept_TTH( LepGood_pdgId, LepGood_mediumId, LepGood_mvaTTHUL, LepGood_jetRelIso, LepGood_pt)", eras=run2eras),
+    Define(  "LepGood_conePt", "conept_TTH( LepGood_pdgId, LepGood_mediumId, LepGood_mvaTTHUL, LepGood_jetRelIso, LepGood_pt, mvaelwp, mvamuwp)", eras=run2eras),
     Define(  "LepGood_ttH_idEmu_cuts_E3", "ttH_idEmu_cuts_E3( LepGood_pdgId, LepGood_hoe, LepGood_eta, LepGood_deltaEtaSC,LepGood_eInvMinusPInv,LepGood_sieie )", eras=run2eras),
     Define(  "LepGood_isLoose", "isLoose( LepGood_miniPFRelIso_all, LepGood_sip3d, LepGood_pdgId, LepGood_lostHits, LepGood_looseId)", eras=run2eras),
-    Define(  "LepGood_isFO", "(LepGood_isLoose) & (isFO_TTH( LepGood_conePt, LepGood_jetBTagDeepFlav, LepGood_pdgId, LepGood_ttH_idEmu_cuts_E3, LepGood_mvaTTHUL, LepGood_pt, LepGood_jetRelIso, LepGood_mvaFall17V2noIso_WP90, bTagCut_loose, bTagCut_medium))", eras=run2eras),
-    Define(  "LepGood_isTight", "isTight( LepGood_isFO, LepGood_pdgId, LepGood_mediumId, LepGood_mvaTTHUL)", eras=run2eras),
+    Define(  "LepGood_isFO", "(LepGood_isLoose) & (isFO_TTH( LepGood_conePt, LepGood_jetBTagDeepFlav, LepGood_pdgId, LepGood_ttH_idEmu_cuts_E3, LepGood_mvaTTHUL, LepGood_pt, LepGood_jetRelIso, LepGood_mvaFall17V2noIso_WP90, bTagCut_loose, bTagCut_medium, mvaelwp, mvamuwp))", eras=run2eras),
+    Define(  "LepGood_isTight", "isTight( LepGood_isFO, LepGood_pdgId, LepGood_mediumId, LepGood_mvaTTHUL, mvaelwp, mvamuwp)", eras=run2eras),
 
     # Run3 selection
-    Define(  "LepGood_conePt", "conept_run3( LepGood_pdgId, LepGood_mvaTTH_run3, LepGood_jetRelIso, LepGood_pt)", eras=run3eras),
+    Define(  "mvaelwp", "0.9", eras=run3eras),
+    Define(  "mvamuwp", "0.64", eras=run3eras),
+    Define(  "LepGood_conePt", "conept_run3( LepGood_pdgId, LepGood_mvaTTH_run3, LepGood_jetRelIso, LepGood_pt, mvaelwp, mvamuwp)", eras=run3eras),
     Define(  "LepGood_ttH_idEmu_cuts_E3", "ttH_idEmu_cuts_E3( LepGood_pdgId, LepGood_hoe, LepGood_eta, LepGood_deltaEtaSC,LepGood_eInvMinusPInv,LepGood_sieie )", eras=run3eras),
     Define(  "LepGood_EEveto", "(abs(LepGood_pdgId) == 13) |  ((LepGood_eta + LepGood_deltaEtaSC) < 1.56) | (LepGood_seediEtaOriX > 45) | (LepGood_seediPhiOriY < 72)", eras=["2022EE"]),
     Define(  "LepGood_EEveto", "LepGood_pt>=0", eras=["2022"]), # true flag
     Define(  "LepGood_isLoose", "LepGood_EEveto & (isLoose_run3( LepGood_miniPFRelIso_all, LepGood_sip3d, LepGood_pdgId, LepGood_lostHits, LepGood_mediumId, LepGood_eta+LepGood_deltaEtaSC))", eras=run3eras),
-    Define(  "LepGood_isFO", "(LepGood_isLoose) & (isFO_run3( LepGood_conePt, LepGood_jetBTagDeepFlav, LepGood_pdgId, LepGood_ttH_idEmu_cuts_E3, LepGood_mvaTTH_run3, LepGood_pt, LepGood_jetRelIso, bTagCut_loose, bTagCut_medium, LepGood_lostHits, LepGood_convVeto))", eras=run3eras),
-    Define(  "LepGood_isTight", "isTight_run3( LepGood_isFO, LepGood_pdgId, LepGood_mvaTTH_run3)", eras=run3eras),
+    Define(  "LepGood_isFO", "(LepGood_isLoose) & (isFO_run3( LepGood_conePt, LepGood_jetBTagDeepFlav, LepGood_pdgId, LepGood_ttH_idEmu_cuts_E3, LepGood_mvaTTH_run3, LepGood_pt, LepGood_jetRelIso, bTagCut_loose, bTagCut_medium, LepGood_lostHits, LepGood_convVeto, mvaelwp, mvamuwp))", eras=run3eras),
+    Define(  "LepGood_isTight", "isTight_run3( LepGood_isFO, LepGood_pdgId, LepGood_mvaTTH_run3, mvaelwp, mvamuwp)", eras=run3eras),
 
     # Common
     DefineSkimmedCollection( "LepFO", "LepGood", mask="LepGood_isFO", members=( 'conePt',  'eta', 'phi','jetIdx', 'pdgId', 'convVeto', 'isTight','charge', 'lostHits', 'tightCharge', 'pt', 'mass', 'jetRelIso'), optMembers=['genPartFlav', 'genPartIdx']),
