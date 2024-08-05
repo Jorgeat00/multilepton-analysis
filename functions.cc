@@ -2,12 +2,12 @@
 
 ROOT::RVec<float> conept_TTH( const ROOT::RVec<int>& pdgId, const ROOT::RVec<int>& mediumId,
                               const ROOT::RVec<float>& mvaTTHUL, const ROOT::RVec<float>& jetRelIso,
-                              const ROOT::RVec<float>& pt)
+                              const ROOT::RVec<float>& pt, float mvaelwp, float mvamuwp)
 {
 
   auto pt_mask =   ((abs(pdgId)!=11) & (abs(pdgId)!=13));
-  pt_mask = (pt_mask) | ((abs(pdgId)==13) & ( mediumId>0) & (mvaTTHUL > 0.85));
-  pt_mask = (pt_mask) | ((abs(pdgId)==11) & (mvaTTHUL > 0.9));
+  pt_mask = (pt_mask) | ((abs(pdgId)==13) & ( mediumId>0) & (mvaTTHUL > mvamuwp));
+  pt_mask = (pt_mask) | ((abs(pdgId)==11) & (mvaTTHUL > mvaelwp));
 
   return pt * pt_mask + (!pt_mask)*0.90 * pt * (1 + jetRelIso);
 
@@ -15,12 +15,12 @@ ROOT::RVec<float> conept_TTH( const ROOT::RVec<int>& pdgId, const ROOT::RVec<int
 
 ROOT::RVec<float> conept_run3( const ROOT::RVec<int>& pdgId,
                               const ROOT::RVec<float>& mvaTTH, const ROOT::RVec<float>& jetRelIso,
-                              const ROOT::RVec<float>& pt)
+                              const ROOT::RVec<float>& pt, float mvaelwp, float mvamuwp)
 {
 
   auto pt_mask =   ((abs(pdgId)!=11) & (abs(pdgId)!=13));
-  pt_mask = (pt_mask) | ((abs(pdgId)==13) & (mvaTTH > 0.64));
-  pt_mask = (pt_mask) | ((abs(pdgId)==11) & (mvaTTH > 0.9));
+  pt_mask = (pt_mask) | ((abs(pdgId)==13) & (mvaTTH > mvamuwp));
+  pt_mask = (pt_mask) | ((abs(pdgId)==11) & (mvaTTH > mvaelwp));
 
   return pt * pt_mask + (!pt_mask)*0.90 * pt * (1 + jetRelIso);
 
@@ -80,13 +80,13 @@ ROOT::RVec<bool> isFO_TTH( const ROOT::RVec<float>& conePt, const ROOT::RVec<flo
                            const ROOT::RVec<int>& pdgId, const ROOT::RVec<bool>& ttH_idEmu_cuts_E3,
                            const ROOT::RVec<float>& mvaTTHUL, const ROOT::RVec<float>& pt,
                            const ROOT::RVec<float>& jetRelIso, const ROOT::RVec<int>& mvaFall17V2noIso_WP90,
-                           float bL, float bM)
+                           float bL, float bM, float mvaelwp, float mvamuwp)
 {
 
 
 
   auto el_mask = (abs(pdgId) == 11 );
-  auto mvacut = 0.90*el_mask + (!el_mask)*0.85;
+  auto mvacut = mvaelwp*el_mask + (!el_mask)*mvamuwp;
   auto djsmoothcut = smoothBFlav(0.9*pt*(1+jetRelIso), 20, 45, bL, bM);
   auto ret =  ((conePt > 10) & (jetBTagDeepFlav < bM) & ttH_idEmu_cuts_E3 & ( (mvaTTHUL > mvacut) | \
                                                                               ((abs(pdgId) == 13) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.50)) | \
@@ -103,13 +103,13 @@ ROOT::RVec<bool> isFO_run3( const ROOT::RVec<float>& conePt, const ROOT::RVec<fl
                             const ROOT::RVec<float>& mvaTTH, const ROOT::RVec<float>& pt,
                             const ROOT::RVec<float>& jetRelIso, 
                             float bL, float bM,
-                            const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& convVeto)
+                            const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& convVeto, float mvaelwp, float mvamuwp)
 {
 
 
   //  std::cout << "Running this function" << std::endl;
   auto el_mask = (abs(pdgId) == 11 );
-  auto mvacut = 0.90*el_mask + (!el_mask)*0.64;
+  auto mvacut = mvaelwp*el_mask + (!el_mask)*mvamuwp;
   auto djsmoothcut = smoothBFlav(0.9*pt*(1+jetRelIso), 20, 45, bL, bM);
   auto ret =  ((conePt > 15) & (jetBTagDeepFlav < bM) & ttH_idEmu_cuts_E3 & ((abs(pdgId) == 13) | ((lostHits == 0) & (convVeto !=0 ))) & ( (mvaTTH > mvacut) | \
                                                                                                                                            ((abs(pdgId) == 13) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.50)) | \
@@ -122,16 +122,16 @@ ROOT::RVec<bool> isFO_run3( const ROOT::RVec<float>& conePt, const ROOT::RVec<fl
 }
 
 ROOT::RVec<bool> isTight( const ROOT::RVec<bool>& isFO, const ROOT::RVec<int>& pdgId,
-                          const ROOT::RVec<int>& mediumId, const ROOT::RVec<float>& mvaTTHUL){
+                          const ROOT::RVec<int>& mediumId, const ROOT::RVec<float>& mvaTTHUL, float mvaelwp, float mvamuwp){
   auto el_mask = (abs(pdgId) == 11 );
-  auto mvacut = 0.90*el_mask + (!el_mask)*0.85;
+  auto mvacut = mvaelwp*el_mask + (!el_mask)*mvamuwp;
   return (isFO) &  ((abs(pdgId) != 13) | (mediumId)) & ( mvaTTHUL > mvacut );
 }
 
 ROOT::RVec<bool> isTight_run3( const ROOT::RVec<bool>& isFO, const ROOT::RVec<int>& pdgId,
-                               const ROOT::RVec<float>& mvaTTHUL){
+                               const ROOT::RVec<float>& mvaTTHUL, float mvaelwp, float mvamuwp){
   auto el_mask = (abs(pdgId) == 11 );
-  auto mvacut = 0.90*el_mask + (!el_mask)*0.64;
+  auto mvacut = mvaelwp*el_mask + (!el_mask)*mvamuwp;
   return (isFO)  & ( mvaTTHUL > mvacut );
 }
 
