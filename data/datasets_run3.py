@@ -31,7 +31,7 @@ all_processes = {
     "Tribosons"   : ["WZZ","ZZZ"],
     "TT+TW"       : [("TbarWplusto2L2Nu",4.6511), ("TWminusto2L2Nu",4.6511), "TTtoLNu2Q", "TTto2L2Nu"],
     "DY"          : ["DYto2L_2Jets_MLL_50", "DYto2L_2Jets_MLL_10to50"],
-    "ZZ"          : ["ZZTo4L"],
+#    "ZZ"          : ["ZZTo4L"],
 }
 
 colors={
@@ -46,7 +46,8 @@ colors={
     "Tribosons"   : ROOT.kBlack,
     "TT+TW"       : ROOT.kRed,
     "DY"          : ROOT.kCyan,
-    "DY"          : ROOT.kBlack
+ #   "ZZ"          : ROOT.kBlack,
+    
 }
 
 # CMGRDF.modifiers.Insert([ lepsfs, electron_reco, btagsf], before="mcWeight")                                                                                                                                                                                                                                               
@@ -61,4 +62,4 @@ for era in [ '2022', '2022EE']:
     all_data.append( Data( data_datasets ) )
     for proc in all_processes:
         hooks = [Append([AddWeight("wz_weight", "1."), Vary( "wz_weight", "ROOT::RVecD{1/(1+0.1*nJet25),(1+0.1*nJet25)}", nuisName="kk") ])] if proc == "WZ" else [] # ])
-        all_data.append( Process( proc, [ MCSample( sample if type(sample) == str else sample[0], P, friends=PFs+PMCs, xsec="xsec" if type(sample) == str else sample[1], eras=[era],hooks=hooks) for sample in all_processes[proc]], fillColor=colors[proc]))
+        all_data.append( Process( proc, [ MCSample( sample if type(sample) == str else sample[0], P, friends=PFs+PMCs, xsec="xsec" if type(sample) == str else sample[1], eras=[era],hooks=hooks) for sample in all_processes[proc]], fillColor=colors[proc], signal=True if proc == 'ttll' else False))
