@@ -11,10 +11,13 @@ from utils.dataDriven import FlipRateDefine, FakeRateDefine
 from utils.leptonScaleFactors  import leptonSFsequences
 from utils.btagSF              import btagsf_sequences
 from utils.jmesequences        import jme_sequences
-from data.datasets import data_3l as all_data
+from data.datasets_mconly import data_3l as all_data
 import ROOT
 ROOT.EnableImplicitMT(16)
-import numpy as np 
+import numpy as np
+
+from CMGRDF.stat import DatacardWriter
+
 from data.common_selections import lepton_selection, tau_selection, jet_selection_notau, jet_selection_forward
 eras  =  ["2018", "2016APV", "2016", "2017"] 
 
@@ -26,27 +29,25 @@ lumi = {
 }
 
 
-P="root://eoscms.cern.ch//eos/cms/store/cmst3/group/tthlep/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/{era}/{name}.root"
+#P="root://eoscms.cern.ch//eos/cms/store/cmst3/group/tthlep/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/{era}/{name}.root" # careful, signal samples are not prescaled here 
+P="/data/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/{era}/{name}.root"
 
 
 
-runSnapshot=False
-runPlots=True
+runSnapshot=True
+runPlots=False
 testSignal=False
+runCards=False
 
 ROOT.gInterpreter.Declare(open( "functions.cc").read())
 ROOT.gInterpreter.Declare(open( "cpv/training_class_v2.cc").read())
 
 
-networks= [
-    #"jul22_ctZI_ttz_nb_4000_lr_1e-5v0_from_onlyttz__0",
-    #"jul22_ctZI_ttz_nb_4000_lr_1e-5v0_from_nomcweight_10",
-    #"jul22_ctZI_ttz_nb_4000_lr_1e-5v0_from_onlyttz_5"
-    #"jul22_ctWI_all_nb_4000_lr_1e-5v0_fromOnlytZq_5"
-    "jul24_ctWI_all_nb_4000_lr_1e-5v0_fromOnlytZq_5",
-    "jul24_ctWI_all_nb_4000_lr_1e-5v0_fromOnlytZq_10",
-    "jul24_ctWI_all_nb_4000_lr_1e-5v0_fromOnlytZq_15",
-]
+networks={
+    "jul24_ctWI_all_nb_4000_lr_1e-5v0_fromOnlytZq_15":  "ctWI" ,
+    "jul27_ctZI_full_nb_2000_lr_1e-4v0_82":  "ctZI" ,
+    "aug1_ctGI_all_nb_4000_lr_1e-5v0_fromOnlyttZ_looseb_reducewz_52":  "ctGI" , 
+}
 
 for network in networks:
     ROOT.gInterpreter.Declare(f'OnnxDNNEvaluator {network.replace("-","m")}_eval("data/networks/{network}.onnx", true);')
@@ -70,7 +71,7 @@ cuts=[         AddWeight("prescaleFromSkim", "prescaleFromSkim", onData=True, on
                #jme_sequences,
                jet_selection_forward,
                Cut( "zpeak", "TMath::Abs( mZ1_FO - 91.16) < 15"),
-               Cut( "1bl", "nBJetMedium25>0"),
+               Cut( "1bl", "nBJetLoose25>0"), 
                leptonSFsequences,
                btagsf_sequences,
                AddWeight("mcWeight", "puWeight*leptonSF_weight_2l*leptonSFreco_weight_2l*btagSF_fixedWP", onData=False, onDataDriven=False), #
@@ -79,29 +80,53 @@ cuts=[         AddWeight("prescaleFromSkim", "prescaleFromSkim", onData=True, on
                Define( "trainingInputs", "prepareTraining( LepFO_p4, LepFO_pdgId, SelJet_p4, (SelJet_btagDeepFlavB > bTagCut_medium) & (SelJet_isCentral), (SelJet_btagDeepFlavB > bTagCut_loose) & (SelJet_isCentral), Z_candidate_pair, MET_pt, MET_phi)"),
                [Define(x, f"trainingInputs.{x}") for x in inputVars],
                Define( "cpvWeights", "get_cpv_weights( LHEReweightingWeight )", onData=False, onDataDriven=False),
-               [Define(x,  f"cpvWeights.{x}", onData=False, onDataDriven=False) for x in ["_input_weight_sm", "_input_weight_lin_ctZI", "_input_weight_lin_ctWI"]],
+               [Define(x,  f"cpvWeights.{x}", onData=False, onDataDriven=False) for x in ["_input_weight_sm", "_input_weight_lin_ctZI", "_input_weight_lin_ctWI", "_input_weight_lin_ctGI"]],
                [Define(network.replace('-','m'), f"{network.replace('-','m')}_eval.run({{_input_lw_px,_input_lw_py,_input_lw_pz,_input_lw_q,_input_met_px,_input_met_py,_input_zplus_px,_input_zplus_py,_input_zplus_pz,_input_zminus_px,_input_zminus_py,_input_zminus_pz,_input_j1_px,_input_j1_py,_input_j1_pz,_input_j1_btag,_input_j2_px,_input_j2_py,_input_j2_pz,_input_j2_btag,_input_j3_px,_input_j3_py,_input_j3_pz,_input_j3_btag,_input_j4_px,_input_j4_py,_input_j4_pz,_input_j4_btag,_input_j5_px,_input_j5_py,_input_j5_pz,_input_j5_btag}})") for network in networks],
 
 ]
+print("no te olvides de cambiar a medium bs") 
 
 
 
 cuts_3l = Flow("SR_3l", cuts)
+flows=[  cuts_3l ]
+for mvaelwp in  [0.0, -0.5]:
+    for mvamuwp in  [mvaelwp]: # 0.85, 0.0, 0.3, -0.5]:
+        continue
+        newflow=cuts_3l.clone(f"SR_3l_{mvaelwp}_{mvamuwp}")
+        newflow.remove( "mvaelwp" ) 
+        newflow.remove( "mvamuwp" )
+        newflow.prepend( Define( "mvaelwp", f"{mvaelwp}"))
+        newflow.prepend( Define( "mvamuwp", f"{mvamuwp}"))
+        flows.append( newflow ) 
 
 
 maker = Processor()
 
 
-skimpath="/data/sesanche/cpv_training_tuples_v5/{suffix}/{name}_{era}.root"
+skimpath="/data/sesanche/cpv_training_tuples_v6_looseb_eval/{suffix}/{name}_{era}.root"
 hook_even= Append( [Cut("even",  "event % 2 == 0"), AddWeight("sm_weight", "_input_weight_sm"), AddWeight("resampling_weight", "2.0")]) # multiply by 2 to get the right normalization
 hook_odd = Append( [Cut("even",  "event % 2 != 0"), AddWeight("sm_weight", "_input_weight_sm"), AddWeight("resampling_weight", "2.0")]) # multiply by 2 to get the right normalization
-hook_fifth     = Prepend( [Cut("even",  "event % 5 == 0" ), AddWeight("sm_weight", "1."),AddWeight("resampling_weight", "5.0")]) # multiply by 5 to get the right normalization
-hook_antififth = Prepend( [Cut("even",  "event % 5 != 0" ), AddWeight("sm_weight", "1."),AddWeight("resampling_weight", "0.1*5/4")]) # multiply by 5/4 to get the right normalization, by 0.1 because we will use it 10 times
+hook_fifth     = Prepend( [Cut("even",  "event % 5 == 0" ), AddWeight("sm_weight", "1."),AddWeight("resampling_weight", "5.0*0.1")]) # multiply by 5 to get the right normalization, and by 0.1 because we select loose btags
+hook_antififth = Prepend( [Cut("even",  "event % 5 != 0" ), AddWeight("sm_weight", "1."),AddWeight("resampling_weight", "0.1*0.1*5/4")]) # multiply by 5/4 to get the right normalization, by 0.1 because we will use it 10 times  and by 0.1 because we select loose btags
+
+def get_binning( filename, name, nq):
+    print("getting binning for", filename, name)
+    tf=ROOT.TFile.Open(filename)
+    tzq_int=tf.Get(name)
+    for i in range(tzq_int.FindBin(0.)):
+        tzq_int.SetBinContent(i,0)
+        #nq=20 # for ctZI, 5 for ctWI
+    prob=np.linspace(0,1,nq); q=np.linspace(0,1,nq)
+    y=tzq_int.GetQuantiles(len(prob),q,prob)
+    bins= [x for x in q][1:]
+    bins= [-x for x in reversed(bins)] + [0.] + [x for x in bins]
+    return bins
 
 
 if runSnapshot:
 
-
+    P="root://eoscms.cern.ch//eos/cms/store/cmst3/group/tthlep/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/{era}/{name}.root" # careful, signal samples are not prescaled here 
     
     all_data=[
         Process( "TTLL_CPV_train",     [ MCSample( "TTLL_CPV", P, xsec="xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[hook_even], suffix="train", genSumWeightName="LHEReweightingSumw[81]*genEventSumw")]),
@@ -112,8 +137,7 @@ if runSnapshot:
         Process( "WZTo3LNu_pow_test", [ MCSample( "WZTo3LNu_pow", P, xsec="xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[hook_fifth], suffix="test")]), # no resampling in the test dataset 
     ]
     
-    
-    maker.book(all_data, lumi, cuts_3l,  Snapshot(skimpath, columnSel=inputVars+['ttZ_score', 'eraFlag', 'sm_weight', 'mcWeight', 'mcSampleWeight', 'resampling_weight']+["_input_weight_sm", "_input_weight_lin_ctZI", "_input_weight_lin_ctWI"], compression=None), eras=eras )
+    maker.book(all_data, lumi, cuts_3l,  Snapshot(skimpath, columnSel=inputVars+['ttZ_score', 'eraFlag', 'sm_weight', 'mcWeight', 'mcSampleWeight', 'resampling_weight']+["_input_weight_sm", "_input_weight_lin_ctZI", "_input_weight_lin_ctWI", "_input_weight_lin_ctGI"]+ [network.replace('-','m') for network in networks], compression=None), eras=eras )
     report = maker.runSnapshots()
 
     
@@ -127,33 +151,44 @@ elif runPlots:
     maker = Processor()
 
     all_data.extend( [
-        Process( "TTLL_CPV_test",     [ MCSample( "TTLL_CPV", P, xsec="xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[hook_odd, Append(AddWeight("linear", "10*_input_weight_lin_ctWI/_input_weight_sm"))], suffix="test", genSumWeightName="LHEReweightingSumw[81]*genEventSumw")], signal=True, fillColor=ROOT.kBlue),
-        Process( "TZQ_CPV_test",      [ MCSample( "TZQ_CPV", P, xsec="xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[hook_odd, Append(AddWeight("linear", "10*_input_weight_lin_ctWI/_input_weight_sm"))], suffix="test", genSumWeightName="LHEReweightingSumw[81]*genEventSumw")], signal=True, fillColor=ROOT.kRed),
-        ])
+        Process( "TTLL_CPV_ctWI",     [ MCSample( "TTLL_CPV", P, xsec="2*xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[hook_odd, Append(AddWeight("linear", "10*_input_weight_lin_ctWI/_input_weight_sm"))], suffix="test", genSumWeightName="LHEReweightingSumw[81]*genEventSumw")], signal=True, fillColor=ROOT.kBlue), # multiply xsec by 2, because hook_odd multiplies it before by 2 ( and we have only event%4==1)
+        Process( "TZQ_CPV_ctWI",      [ MCSample( "TZQ_CPV", P, xsec="2*xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[hook_odd, Append(AddWeight("linear", "10*_input_weight_lin_ctWI/_input_weight_sm"))], suffix="test", genSumWeightName="LHEReweightingSumw[81]*genEventSumw")], signal=True, fillColor=ROOT.kRed), # multiply xsec by 2, because hook_odd multiplies it before by 2 ( and we have only event%4==1)
+        Process( "TTLL_CPV_ctZI",     [ MCSample( "TTLL_CPV", P, xsec="2*xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[hook_odd, Append(AddWeight("linear", "10*_input_weight_lin_ctZI/_input_weight_sm"))], suffix="test", genSumWeightName="LHEReweightingSumw[81]*genEventSumw")], signal=True, fillColor=ROOT.kBlue), # multiply xsec by 2, because hook_odd multiplies it before by 2 ( and we have only event%4==1)
+        Process( "TZQ_CPV_ctZI",      [ MCSample( "TZQ_CPV", P, xsec="2*xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[hook_odd, Append(AddWeight("linear", "10*_input_weight_lin_ctZI/_input_weight_sm"))], suffix="test", genSumWeightName="LHEReweightingSumw[81]*genEventSumw")], signal=True, fillColor=ROOT.kRed), # multiply xsec by 2, because hook_odd multiplies it before by 2 ( and we have only event%4==1)
+    ])
 
     plots_3l=[ Plot(network.replace('-','m'), network.replace('-','m'), (10000,-0.5,0.5), logy=True, yMin=0.1) for network in networks ]
-    maker.book(all_data  , lumi, cuts_3l  , plots_3l  , eras=eras, withUncertainties=False)
+    for flow in flows:
+        maker.book(all_data  , lumi, flow, plots_3l  , eras=eras, withUncertainties=False)
+        
     results=maker.runPlots(mergeEras=True)
-    PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_snapshot/all",  maxRatioRange=(0.5,1.5), showRatio=True)
+    PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_optimization_jul30/all/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
     maker.clear()
 
+    # plots_3l=[ Plot(network.replace('-','m') + "_normalbinning", network.replace('-','m'), (100,-0.2,0.2), yMin=0.1) for network in networks ]
+    # plots_3l.extend( [ Plot(network.replace('-','m') + "_normalbinning_log", network.replace('-','m'), (100,-0.2,0.2), logy=True, yMin=0.1) for network in networks ] ) 
+    # for flow in flows:
+    #     maker.book(all_data  , lumi, flow, plots_3l  , eras=eras, withUncertainties=False)
+        
+    # results=maker.runPlots(mergeEras=True)
+    # PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_optimization/all/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
+    # maker.clear()
 
+    # for flow in flows:
+    #     plots_3l=[]
+    #     for network in networks:
+    #         if networks[network] == "ctWI":
+    #             signal_process="TZQ_CPV_ctWI"
+    #         elif networks[network] == "ctZI":
+    #             signal_process="TTLL_CPV_ctZI"
+                
+    #         bins=get_binning( f"plots_optimization_jul29/all/{flow.name}/{network.replace('-','m')}.root", signal_process) 
+    #         plots_3l.append( Plot(network.replace('-','m')+"_operatorbinned", network.replace('-','m'), bins, logy=True, yMin=0.1, legend="off") )
+    #     maker.book(all_data  , lumi, flow  , plots_3l  , eras=eras, withUncertainties=False)
 
-    for network in networks:
-        tf=ROOT.TFile.Open(f"plots_snapshot/all/{network.replace('-','m')}.root")
-        tzq_int=tf.Get("TZQ_CPV_test")
-        for i in range(tzq_int.FindBin(0.)):
-            tzq_int.SetBinContent(i,0)
-        nq=40; prob=np.linspace(0,1,nq); q=np.linspace(0,1,nq)
-        y=tzq_int.GetQuantiles(len(prob),q,prob)
-        bins= [x for x in q][1:]
-        bins= [-x for x in reversed(bins)] + [0.] + [x for x in bins]
-        plots_3l.append( Plot(network.replace('-','m')+"_binned", network.replace('-','m'), bins, logy=True, yMin=0.1) )
-
-    maker.book(all_data  , lumi, cuts_3l  , plots_3l  , eras=eras, withUncertainties=False)
-    results=maker.runPlots(mergeEras=True)
-    PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_snapshot/all",  maxRatioRange=(0.5,1.5), showRatio=True)
-    
+    # results=maker.runPlots(mergeEras=True)
+    # PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_optimization_jul29/all/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
+    # maker.clear()
 
 
 elif testSignal:
@@ -180,4 +215,39 @@ elif testSignal:
     results=maker.runPlots()
     PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True).printSet(results, "plots_snapshot/{era}",  maxRatioRange=(0.5,1.5), showRatio=True) 
 
+elif runCards:
+    maker = Processor()
 
+    for signal in ["TTLL_CPV", "TZQ_CPV"]:
+        for point, index in [('sm', 81), ("ctZI_1p0", 11), ("ctZI_m1p0", 12), ("ctWI_1p0", 7), ("ctWI_m1p0", 8)]:
+            all_data.append( Process( f"{signal}_{point}",     [ MCSample(signal, P, xsec="4*xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[Append(AddWeight("point", f"LHEReweightingWeight[{index}]"))], genSumWeightName="LHEReweightingSumw[81]*genEventSumw")], signal=True, fillColor=ROOT.kBlue))
+
+
+    for flow in flows:
+        plots_3l=[]
+        
+        for network in networks:
+            if networks[network] == "ctWI":
+                signal_process="TZQ_CPV_ctWI"
+            elif networks[network] == "ctZI":
+                signal_process="TTLL_CPV_ctZI"
+                
+            network_name=network.replace('-','m')
+            for nq in [5,10,20]:
+                bins=get_binning( f"plots_optimization_jul30/all/{flow.name}/{network.replace('-','m')}.root", signal_process, nq)
+                plots_3l.append( Plot(network_name+"_operatorbinned_nq_%d"%nq, f"TMath::Min(TMath::Max(float({network_name}[0]),float(-0.49)),float(0.49))" , bins, logy=True, yMin=0.1, legend="off") )
+        maker.book(all_data  , lumi, flow  , plots_3l  , eras=eras, withUncertainties=False)
+
+    results=maker.runPlots(mergeEras=True)
+    PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_optimization_jul31/all_fordatacards/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
+
+    cardMaker = DatacardWriter(regularize=True, autoMCStats=False)
+    for network in networks:
+        network_name=network.replace('-','m')
+        for nq in [5,10,20]:
+            cardMaker.makeCards(results, MultiKey(name=network_name+"_operatorbinned_nq_%d"%nq), f"plots_optimization_jul31/all_fordatacards_operatorbinned/{network}/flow_{nq}_{{flow}}", autoMCStats=True)
+
+
+
+    
+    
