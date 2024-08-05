@@ -80,7 +80,7 @@ class FakeRateDefine( Define ):
             # systematics
             for name, var in variations:
                 ROOT.gInterpreter.Declare('''ROOT::RVec<float> fake_rate_weight_2l_<era>_syst_<name>( float l1pt, float l1eta, int l1pdgId, bool l1pass,
-                                                                                                      float l2pt, float l2eta, int l2pdgId, bool l2pass){
+                                                                                                      float l2pt, float l2eta, int l2pdgId, bool l2pass, int abspdgid){ // abspdgid is the pdpgid to apply the uncertainties
 
     std::vector<std::string> variations= {<variations>};
     ROOT::RVec<float> ret(variations.size());
@@ -91,11 +91,13 @@ class FakeRateDefine( Define ):
         }
         ret[ivar] = -1.0;
         if (!l1pass) { 
-            float l1fr = <CORRID>->evaluate({TMath::Min(l1pt, float(99.)), TMath::Abs(l1eta), variations[ivar], TMath::Abs(l1pdgId)});
+            std::string thevariation = (TMath::Abs(l1pdgId) == abspdgid)  ? variations[ivar] : "";
+            float l1fr = <CORRID>->evaluate({TMath::Min(l1pt, float(99.)), TMath::Abs(l1eta), thevariation, TMath::Abs(l1pdgId)});
             ret[ivar] *= -l1fr/(1.0f-l1fr);
         }
         if (!l2pass) {
-            float l2fr = <CORRID>->evaluate({TMath::Min(l2pt, float(99.)), TMath::Abs(l2eta), variations[ivar], TMath::Abs(l2pdgId)});
+            std::string thevariation = (TMath::Abs(l2pdgId) == abspdgid)  ? variations[ivar] : "";
+            float l2fr = <CORRID>->evaluate({TMath::Min(l2pt, float(99.)), TMath::Abs(l2eta), thevariation, TMath::Abs(l2pdgId)});
             ret[ivar] *= -l2fr/(1.0f-l2fr);
         }
     }
@@ -128,7 +130,7 @@ class FakeRateDefine( Define ):
             for name, var in variations:
                 ROOT.gInterpreter.Declare('''ROOT::RVec<float> fake_rate_weight_3l_<era>_syst_<name>( float l1pt, float l1eta, int l1pdgId, bool l1pass,
                                                                                                       float l2pt, float l2eta, int l2pdgId, bool l2pass,
-                                                                                                      float l3pt, float l3eta, int l3pdgId, bool l3pass){
+                                                                                                      float l3pt, float l3eta, int l3pdgId, bool l3pass, int abspdgid){ // abspdgid is the pdpgid to apply the uncertainties
 
     std::vector<std::string> variations= {<variations>};
     ROOT::RVec<float> ret(variations.size());
@@ -140,15 +142,18 @@ class FakeRateDefine( Define ):
         }
         ret[ivar] = -1.0;
         if (!l1pass) { 
-            float l1fr = <CORRID>->evaluate({TMath::Min(l1pt, float(99.)), TMath::Abs(l1eta), variations[ivar], TMath::Abs(l1pdgId)});
+            std::string thevariation = (TMath::Abs(l1pdgId) == abspdgid)  ? variations[ivar] : "";
+            float l1fr = <CORRID>->evaluate({TMath::Min(l1pt, float(99.)), TMath::Abs(l1eta), thevariation, TMath::Abs(l1pdgId)});
             ret[ivar] *= -l1fr/(1.0f-l1fr);
         }
         if (!l2pass) {
-            float l2fr = <CORRID>->evaluate({TMath::Min(l2pt, float(99.)), TMath::Abs(l2eta), variations[ivar], TMath::Abs(l2pdgId)});
+            std::string thevariation = (TMath::Abs(l2pdgId) == abspdgid)  ? variations[ivar] : "";
+            float l2fr = <CORRID>->evaluate({TMath::Min(l2pt, float(99.)), TMath::Abs(l2eta), thevariation, TMath::Abs(l2pdgId)});
             ret[ivar] *= -l2fr/(1.0f-l2fr);
         }
         if (!l3pass) {
-            float l3fr = <CORRID>->evaluate({TMath::Min(l3pt, float(99.)), TMath::Abs(l3eta), "", TMath::Abs(l3pdgId)});
+            std::string thevariation = (TMath::Abs(l3pdgId) == abspdgid)  ? variations[ivar] : "";
+            float l3fr = <CORRID>->evaluate({TMath::Min(l3pt, float(99.)), TMath::Abs(l3eta), thevariation, TMath::Abs(l3pdgId)});
             ret[ivar] *= -l3fr/(1.0f-l3fr);
         }
     }
@@ -168,9 +173,10 @@ class FakeRateDefine( Define ):
         try:
             rdf= rdf.Define(self.name, self.expr)
             if self.doSyst:
-                rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_norm('), variationTags=["up", "down"], variationName='CMS_ttHl_FRx_norm')
-                rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_be(')  , variationTags=["up", "down"], variationName='CMS_ttHl_FRx_be')
-                rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_pt(')  , variationTags=["up", "down"], variationName='CMS_ttHl_FRx_pt')
+                for lep in ['e', 'm'] :
+                    rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_norm(').replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_ttHl_FR{lep}_norm')
+                    rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_be(')  .replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_ttHl_FR{lep}_be')
+                    rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_pt(')  .replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_ttHl_FR{lep}_pt')
             return rdf
 
         
