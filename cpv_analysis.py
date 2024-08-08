@@ -30,7 +30,8 @@ lumi = {
 
 
 #P="root://eoscms.cern.ch//eos/cms/store/cmst3/group/tthlep/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/{era}/{name}.root" # careful, signal samples are not prescaled here 
-P="/data/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/{era}/{name}.root"
+P="root://eoscms.cern.ch//eos/cms/store/cmst3/group/tthlep/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/{era}/{name}.root"
+
 
 
 
@@ -90,7 +91,7 @@ cuts_3l_ctZI_region = Flow("SR_3l_ctZI", cuts + [Cut("ctZI_vs_ctWI", "TMath::Abs
 cuts_3l_ctWI_region = Flow("SR_3l_ctWI", cuts + [Cut("ctZI_vs_ctWI", "TMath::Abs(ctZI_score[0]) < TMath::Abs( ctWI_score[0] )")])
 
 
-maker = Processor()
+maker = Processor(cache=SimpleCache())
 
 
 
@@ -98,8 +99,8 @@ crossed_terms=[ ('ctZI_1p0_ctGI_1p0', 64), ('ctWI_1p0_ctGI_1p0', 48), ('ctWI_1p0
 #crossed_terms=[]
 
 for signal in ["TTLL_CPV", "TZQ_CPV"]:
-    for point, index in [('sm', 81), ("ctZI_1p0", 11), ("ctZI_m1p0", 12), ("ctWI_1p0", 7), ("ctWI_m1p0", 8), ("ctGI_1p0", 15), ("ctGI_m1p0", 16)  ]: 
-        all_data.append( Process( f"{signal}_{point}",     [ MCSample(signal, P, xsec="4*xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[Append(AddWeight("point", f"LHEReweightingWeight[{index}]"))], genSumWeightName="LHEReweightingSumw[81]*genEventSumw")], signal=True, fillColor=ROOT.kBlue))
+    for point, index in [('sm', 81), ("ctZI_1p0", 11), ("ctZI_m1p0", 12), ("ctWI_1p0", 7), ("ctWI_m1p0", 8)]: # , ("ctGI_1p0", 15), ("ctGI_m1p0", 16)  ]: 
+        all_data.append( Process( f"{signal}_{point}",     [ MCSample(signal+'_forEval', P, xsec="4*xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[Append(AddWeight("point", f"LHEReweightingWeight[{index}]"))], genSumWeightName="LHEReweightingSumw[81]*genEventSumw")], signal=True, fillColor=ROOT.kBlue))
 
                 
 plots=[Plot(networks[0]['variable'], networks[0]['variable'] , networks[0]['binning'], logy=True, yMin=0.1, legend="off") ]
@@ -109,11 +110,11 @@ plots=[Plot(networks[1]['variable'], networks[1]['variable'] , networks[1]['binn
 maker.book(all_data  , lumi, cuts_3l_ctZI_region  , plots, eras=eras, withUncertainties=True)
 
 results=maker.runPlots(mergeEras=True)
-PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_optimization_withquadratic_2d/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
+PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_aug5/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
 
 cardMaker = DatacardWriter(regularize=True, autoMCStats=True)
-cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), "plots_optimization_withquadratic_2d/{flow}")
-cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), "plots_optimization_withquadratic_2d/{flow}")
+cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), "plots_aug5_eos/{flow}")
+cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), "plots_aug5_eos/{flow}")
 
 
 
