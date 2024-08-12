@@ -1,5 +1,5 @@
 from CMGRDF import Cut, AddWeight, Data, DataSample, MCSample, DataDrivenSample, Process, Define, Flow, ReDefine
-from CMGRDF.cms.jmeUncertainties import JMEUncertaintiesDefine
+from CMGRDF.cms.jmeUncertainties import JMEUncertaintiesDefine, JetVetoMapCut
 from CMGRDF.cms.eras import run2eras, run3eras, suberas_perera
 
 jetAlgoPerEra = dict( [(era, "AK4PFchs") for era in run2eras] + [(era, "AK4PFPuppi") for era in run3eras])
@@ -23,7 +23,7 @@ jme_sequences.append( Define(f"{met_run3}_MetUnclustEnUpDeltaX", f"{met_run3}_pt
 jme_sequences.append( Define(f"{met_run3}_MetUnclustEnUpDeltaY", f"{met_run3}_ptUnclusteredUp*TMath::Sin({met_run3}_phiUnclusteredUp)-{met_run3}_pt*TMath::Sin({met_run3}_phi)", eras=run3eras))
                              
 
-# no we go into the meat
+# now we go into the meat
 for era in run2eras+run3eras:
     for subera in suberas_perera[era]:
         # adding a sequence per era,subera for data. first met and then jets
@@ -32,8 +32,13 @@ for era in run2eras+run3eras:
 
     # adding a sequence per era for MC. first met and then jets
     theera="2016" if era == "2016APV" else era
-    uncSources=["Regrouped_HF", f"Regrouped_BBEC1_{theera}", "FlavorPureGluon", "FlavorPureQuark", "FlavorPureCharm", "FlavorPureBottom", f"Regrouped_RelativeSample_{theera}", "Regrouped_EC2", f"Regrouped_HF_{theera}", "Regrouped_RelativeBal", f"Regrouped_Absolute_{theera}", "Regrouped_BBEC1", f"Regrouped_EC2_{theera}", "Regrouped_Absolute"] 
+    uncSources=["Regrouped_HF", f"Regrouped_BBEC1_{theera}", "FlavorPureGluon", "FlavorPureQuark", "FlavorPureCharm", "FlavorPureBottom", f"Regrouped_RelativeSample_{theera}", "Regrouped_EC2", f"Regrouped_HF_{theera}", "Regrouped_RelativeBal", f"Regrouped_Absolute_{theera}", "Regrouped_BBEC1", f"Regrouped_EC2_{theera}", "Regrouped_Absolute"] if era in run2eras else ["Total"]
     jme_sequences.append( JMEUncertaintiesDefine(doMET=True ,jetAlgo=jetAlgoPerEra[era],suffix="mc_%s"%era     , doSyst=True, onMC=True, onData=False, onDataDriven=False, eras=[era], metcollection=metNamePerEra[era], splitJER=True, uncSources=uncSources ))
     jme_sequences.append( JMEUncertaintiesDefine(doMET=False,jetAlgo=jetAlgoPerEra[era],suffix="mc_jets_%s"%era, doSyst=True, onMC=True, onData=False, onDataDriven=False, eras=[era], metcollection=metNamePerEra[era], splitJER=True, uncSources=uncSources))
 
 
+# now we add jet veto maps for run3
+for era in run3eras:
+    print("readd veto maps") 
+    #jme_sequences.append( JetVetoMapCut( "jetVetoMapCut", era ) )
+    
