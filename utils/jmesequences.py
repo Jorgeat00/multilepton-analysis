@@ -39,6 +39,5 @@ for era in run2eras+run3eras:
 
 # now we add jet veto maps for run3
 for era in run3eras:
-    print("readd veto maps") 
-    #jme_sequences.append( JetVetoMapCut( "jetVetoMapCut", era ) )
+    jme_sequences.append( JetVetoMapCut( "jetVetoMapCut", era ) )
     
