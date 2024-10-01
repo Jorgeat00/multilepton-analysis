@@ -147,3 +147,7 @@ int printEvt( long int event, long int lumi, int run){
   std::cout << run << "|" << event << "|" << lumi << std::endl;
   return 1;
 }
+
+float mt_2(float pt1, float phi1, float pt2, float phi2) {
+  return std::sqrt(2*pt1*pt2*(1-std::cos(phi1-phi2)));
+}
