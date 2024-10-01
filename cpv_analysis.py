@@ -45,8 +45,12 @@ ROOT.gInterpreter.Declare(open( "cpv/training_class_v2.cc").read())
 
 
 networks=[
-    { "name" : "jul24_ctWI_all_nb_4000_lr_1e-5v0_fromOnlytZq_15", "variable" : "ctWI_score", "binning" : [-0.5, -0.033686660194490195, -0.01342677587230441, -0.00497758642684759, 0.0, 0.00497758642684759, 0.01342677587230441, 0.033686660194490195, 0.5]},
-    { "name" : "jul27_ctZI_full_nb_2000_lr_1e-4v0_82"           , "variable" : "ctZI_score", "binning" : [-0.5,-0.016952030910084223,-0.008543006945103302,-0.004190876956209888,0.0,0.004190876956209888,0.008543006945103302,0.016952030910084223,0.5]},
+    #{ "name" : "jul24_ctWI_all_nb_4000_lr_1e-5v0_fromOnlytZq_15", "variable" : "ctWI_score", "binning" : [-0.5, -0.033686660194490195, -0.01342677587230441, -0.00497758642684759, 0.0, 0.00497758642684759, 0.01342677587230441, 0.033686660194490195, 0.5]},
+    #{ "name" : "jul27_ctZI_full_nb_2000_lr_1e-4v0_82"           , "variable" : "ctZI_score", "binning" : [-0.5,-0.016952030910084223,-0.008543006945103302,-0.004190876956209888,0.0,0.004190876956209888,0.008543006945103302,0.016952030910084223,0.5]},
+    #{ "name" : "sep18_peryear_ctWI_all_nb_2000_lr_5e-5v0_fromOnlytZq_61", "variable" : "ctWI_score", "binning" : [-1.0, -0.05983845311931819, -0.030445079208954635, -0.016159606453781873, -0.006969454498412362, 0.0, 0.006969454498412362, 0.016159606453781873, 0.030445079208954635, 0.05983845311931819, 1.0]},
+    #{ "name" : "sep18_peryear_ctZI_full_nb_2000_lr_5e-5_fromOnlyttZ_62", "variable" : "ctZI_score", "binning"  : [-1.0, -0.026469554222303657, -0.01737048557218894, -0.011729604555036485, -0.007195317978156273, 0.0, 0.007195317978156273, 0.011729604555036485, 0.01737048557218894, 0.026469554222303657, 1.0]},
+    { "name" : "sep18_peryear_ctWI_all_nb_2000_lr_5e-5v0_fromRun2_37", "variable" : "ctWI_score", "binning" : [-1.0, -0.05731020599023443, -0.029543903845664653, -0.015674668782080695, -0.0066436611051414, 0.0, 0.0066436611051414, 0.015674668782080695, 0.029543903845664653, 0.05731020599023443, 1.0]},
+    { "name" : "sep18_peryear_ctZI_full_nb_2000_lr_1e-4_fromRun2_32", "variable" : "ctZI_score", "binning"  : [-1.0, -0.02601987689311082, -0.017020959757288134, -0.011533643141187653, -0.00709526495176328, 0.0, 0.00709526495176328, 0.011533643141187653, 0.017020959757288134, 0.02601987689311082, 1.0]},
 ]
 
 for network in networks:
@@ -76,12 +80,12 @@ cuts=[         AddWeight("prescaleFromSkim", "prescaleFromSkim", onData=True, on
                btagsf_sequences,
                AddWeight("mcWeight", "puWeight*leptonSF_weight_3l*leptonSFreco_weight_3l*btagSF_fixedWP", onData=False, onDataDriven=False), #
                Cut( "1j", "nJet25 > 1"), 
-               [Define("eraFlag", "%d"%i, eras=[era]) for i,era in enumerate("2016,2016APV,2017,2018,2022,2022EE")],
+               [Define("eraFlag", "%d"%i, eras=[era]) for i,era in enumerate("2016,2016APV,2017,2018,2022,2022EE".split(","))],
                Define( "trainingInputs", "prepareTraining( LepFO_p4, LepFO_pdgId, SelJet_p4, (SelJet_btagDeepFlavB > bTagCut_medium) & (SelJet_isCentral), (SelJet_btagDeepFlavB > bTagCut_loose) & (SelJet_isCentral), Z_candidate_pair, MET_pt, MET_phi)"),
                [Define(x, f"trainingInputs.{x}") for x in inputVars],
                Define( "cpvWeights", "get_cpv_weights( LHEReweightingWeight )", onData=False, onDataDriven=False),
                [Define(x,  f"cpvWeights.{x}", onData=False, onDataDriven=False) for x in ["_input_weight_sm", "_input_weight_lin_ctZI", "_input_weight_lin_ctWI"]],
-               [Define(network['variable'], f"{network['variable']}_eval.run({{_input_lw_px,_input_lw_py,_input_lw_pz,_input_lw_q,_input_met_px,_input_met_py,_input_zplus_px,_input_zplus_py,_input_zplus_pz,_input_zminus_px,_input_zminus_py,_input_zminus_pz,_input_j1_px,_input_j1_py,_input_j1_pz,_input_j1_btag,_input_j2_px,_input_j2_py,_input_j2_pz,_input_j2_btag,_input_j3_px,_input_j3_py,_input_j3_pz,_input_j3_btag,_input_j4_px,_input_j4_py,_input_j4_pz,_input_j4_btag,_input_j5_px,_input_j5_py,_input_j5_pz,_input_j5_btag}})") for network in networks],
+               [Define(network['variable'], f"{network['variable']}_eval.run({{_input_lw_px,_input_lw_py,_input_lw_pz,_input_lw_q,_input_met_px,_input_met_py,_input_zplus_px,_input_zplus_py,_input_zplus_pz,_input_zminus_px,_input_zminus_py,_input_zminus_pz,_input_j1_px,_input_j1_py,_input_j1_pz,_input_j1_btag,_input_j2_px,_input_j2_py,_input_j2_pz,_input_j2_btag,_input_j3_px,_input_j3_py,_input_j3_pz,_input_j3_btag,_input_j4_px,_input_j4_py,_input_j4_pz,_input_j4_btag,_input_j5_px,_input_j5_py,_input_j5_pz,_input_j5_btag,float(eraFlag)}})") for network in networks],
 
 ]
 
@@ -95,8 +99,8 @@ maker = Processor(cache=SimpleCache())
 
 
 
-crossed_terms=[ ('ctZI_1p0_ctGI_1p0', 64), ('ctWI_1p0_ctGI_1p0', 48), ('ctWI_1p0_ctZI_1p0', 46)]
-#crossed_terms=[]
+#crossed_terms=[ ('ctZI_1p0_ctGI_1p0', 64), ('ctWI_1p0_ctGI_1p0', 48), ('ctWI_1p0_ctZI_1p0', 46)]
+crossed_terms=[]
 
 for signal in ["TTLL_CPV", "TZQ_CPV"]:
     for point, index in [('sm', 81), ("ctZI_1p0", 11), ("ctZI_m1p0", 12), ("ctWI_1p0", 7), ("ctWI_m1p0", 8)]: # , ("ctGI_1p0", 15), ("ctGI_m1p0", 16)  ]: 
@@ -110,11 +114,11 @@ plots=[Plot(networks[1]['variable'], networks[1]['variable'] , networks[1]['binn
 maker.book(all_data  , lumi, cuts_3l_ctZI_region  , plots, eras=eras, withUncertainties=True)
 
 results=maker.runPlots(mergeEras=True)
-PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_aug5/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
+PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_sep29/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
 
 cardMaker = DatacardWriter(regularize=True, autoMCStats=True)
-cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), "plots_aug5_eos/{flow}")
-cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), "plots_aug5_eos/{flow}")
+cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), "plots_sep29/{flow}")
+cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), "plots_sep29/{flow}")
 
 
 
