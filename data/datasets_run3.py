@@ -31,7 +31,7 @@ all_processes = {
     "Tribosons"   : ["WZZ","ZZZ"],
     "TT+TW"       : [("TbarWplusto2L2Nu",4.6511), ("TWminusto2L2Nu",4.6511), "TTtoLNu2Q", "TTto2L2Nu"],
     "DY"          : ["DYto2L_2Jets_MLL_50", "DYto2L_2Jets_MLL_10to50"],
-#    "ZZ"          : ["ZZTo4L"],
+    "ZZ"          : ["ZZto4L"],
 }
 
 colors={
@@ -46,7 +46,7 @@ colors={
     "Tribosons"   : ROOT.kBlack,
     "TT+TW"       : ROOT.kRed,
     "DY"          : ROOT.kCyan,
- #   "ZZ"          : ROOT.kBlack,
+    "ZZ"          : ROOT.kOrange+5,
     
 }
 
