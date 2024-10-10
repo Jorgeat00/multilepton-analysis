@@ -11,25 +11,32 @@ from utils.dataDriven import FlipRateDefine, FakeRateDefine
 from utils.leptonScaleFactors  import leptonSFsequences
 from utils.btagSF              import btagsf_sequences
 from utils.jmesequences        import jme_sequences
-from data.datasets import data_3l as all_data
+from data.datasets import data_3l as all_data_run2
+from data.datasets_run3 import data_3l as all_data_run3
+
+all_data = all_data_run2+all_data_run3
+
 import ROOT
 ROOT.EnableImplicitMT(16)
 import numpy as np
+#verbosity = ROOT.Experimental.RLogScopedVerbosity(ROOT.Detail.RDF.RDFLogChannel(),
+#                                                  ROOT.Experimental.ELogLevel.kInfo)# 255-ROOT.Experimental.ELogLevel.kDebug)
 
 from CMGRDF.stat import DatacardWriter
 
 from data.common_selections import lepton_selection, tau_selection, jet_selection_notau, jet_selection_forward
-eras  =  ["2018", "2016APV", "2016", "2017"] 
+eras  =  ["2018", "2016APV", "2016", "2017", "2022", "2022EE"] 
 
 lumi = {
     '2016APV': 19.5,
     '2016': 16.8,
     '2017': 41.5,
     '2018': 59.7,
+    '2022': 8.0,
+    "2022EE" : 26.7,
 }
 
 
-#P="root://eoscms.cern.ch//eos/cms/store/cmst3/group/tthlep/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/{era}/{name}.root" # careful, signal samples are not prescaled here 
 P="root://eoscms.cern.ch//eos/cms/store/cmst3/group/tthlep/sesanche/NanoTrees_forCMGRDF_100524_summerstudent/{era}/{name}.root"
 
 
@@ -58,7 +65,7 @@ for network in networks:
                          
 inputVars=[x for x in dir(ROOT.cpvTraining) if x.startswith("_input")]
 
-
+print("add met filters") 
 cuts=[         AddWeight("prescaleFromSkim", "prescaleFromSkim", onData=True, onDataDriven=True),
                Cut("filters", "Flag_goodVertices && Flag_globalSuperTightHalo2016Filter && Flag_HBHENoiseFilter && Flag_HBHENoiseIsoFilter && Flag_EcalDeadCellTriggerPrimitiveFilter && Flag_BadPFMuonDzFilter && Flag_BadPFMuonFilter && Flag_ecalBadCalibFilter"),
                Cut("filters_data", "Flag_eeBadScFilter", onMC=False),
@@ -99,12 +106,16 @@ maker = Processor(cache=SimpleCache())
 
 
 
-#crossed_terms=[ ('ctZI_1p0_ctGI_1p0', 64), ('ctWI_1p0_ctGI_1p0', 48), ('ctWI_1p0_ctZI_1p0', 46)]
-crossed_terms=[]
+crossed_terms=[ ('ctWI_1p0_ctZI_1p0', 46)]
 
 for signal in ["TTLL_CPV", "TZQ_CPV"]:
-    for point, index in [('sm', 81), ("ctZI_1p0", 11), ("ctZI_m1p0", 12), ("ctWI_1p0", 7), ("ctWI_m1p0", 8)]: # , ("ctGI_1p0", 15), ("ctGI_m1p0", 16)  ]: 
-        all_data.append( Process( f"{signal}_{point}",     [ MCSample(signal+'_forEval', P, xsec="4*xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[Append(AddWeight("point", f"LHEReweightingWeight[{index}]"))], genSumWeightName="LHEReweightingSumw[81]*genEventSumw")], signal=True, fillColor=ROOT.kBlue))
+    for point, index in [('sm', 81), ("ctZI_1p0", 11), ("ctZI_m1p0", 12), ("ctWI_1p0", 7), ("ctWI_m1p0", 8)] + crossed_terms: # , ("ctGI_1p0", 15), ("ctGI_m1p0", 16)  ]: 
+        all_data.append( Process( f"{signal}_{point}",
+                                  [
+                                      MCSample(signal+'_forEval', P, xsec="4*xsec", eras=["2016", "2016APV", "2017", "2018"],hooks=[Append(AddWeight("point", f"LHEReweightingWeight[{index}]"))], genSumWeightName="LHEReweightingSumw[81]*genEventSumw"),
+                                      MCSample(signal, P, xsec="xsec", eras=["2022", "2022EE"],hooks=[Append(AddWeight("point", f"LHEReweightingWeight[{index}]"))], genSumWeightName="LHEReweightingSumw[81]*genEventSumw"),
+                                  ], signal=True, fillColor=ROOT.kBlue))
+        
 
                 
 plots=[Plot(networks[0]['variable'], networks[0]['variable'] , networks[0]['binning'], logy=True, yMin=0.1, legend="off") ]
@@ -114,11 +125,11 @@ plots=[Plot(networks[1]['variable'], networks[1]['variable'] , networks[1]['binn
 maker.book(all_data  , lumi, cuts_3l_ctZI_region  , plots, eras=eras, withUncertainties=True)
 
 results=maker.runPlots(mergeEras=True)
-PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_sep29/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
+PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_oct10/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
 
 cardMaker = DatacardWriter(regularize=True, autoMCStats=True)
-cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), "plots_sep29/{flow}")
-cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), "plots_sep29/{flow}")
+cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), "plots_oct10/{flow}")
+cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), "plots_oct10/{flow}")
 
 
 
