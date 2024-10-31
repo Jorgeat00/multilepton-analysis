@@ -1,10 +1,10 @@
 import os
 import ROOT
 
-from CMGRDF.flow import Define
+from CMGRDF.flow import Define, Vary
 from CMGRDF.CorrectionlibFactory import CorrectionlibFactory
 from CMGRDF.cms.eras import run2eras, run3eras
-
+from CMGRDF import AddWeightUncertainty
 class LeptonScaleFactorDefine( Define ):
     def __init__(self, nlep, doSyst, **options):
         if len(options['eras']) != 1:
@@ -30,7 +30,7 @@ class LeptonScaleFactorDefine( Define ):
         float sf=1.;
         std::string channel_str = ( nlep == 2) ? "2lss" : "3l";
         for (int i=0; i<min(int(nlep),int(pdgIds.size())); ++i){
-            sf*=<CORRID>->evaluate({TMath::Abs(etas[i]), TMath::Max(float(10.1),TMath::Min(float(119.),float(pts[i]))), syst, TMath::Abs(pdgIds[i]), channel_str});
+            sf*=<CORRID>->evaluate({TMath::Abs(etas[i]), TMath::Max(float(15.1),TMath::Min(float(119.),float(pts[i]))), syst, TMath::Abs(pdgIds[i]), channel_str});
         }
 
         return sf;
@@ -127,4 +127,4 @@ class ElectronRecoSFDefine( Define ):
 leptonSFsequences       = [ LeptonScaleFactorDefine(nlep, True, eras=[era]) for era in  run2eras+run3eras for nlep in [2,3]]
 leptonSFsequences.extend( [ ElectronRecoSFDefine(nlep, True, eras=[era]) for era in  run3eras for nlep in [2,3]])
 leptonSFsequences.extend( [ Define(f"leptonSFreco_weight_{nlep}l", "1", eras=[era], onData=False, onDataDriven=False) for era in  run2eras for nlep in [2,3]]) # reco-corrections are already included in the run 2 json
-
+leptonSFsequences.extend( [ Define("triggerSF_3l", "1")] + [ AddWeightUncertainty(f"CMS_trigger_eff_{era}", "1.01", eras=[era]) for era in run2eras+run3eras])

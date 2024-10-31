@@ -6,17 +6,23 @@ import correctionlib.schemav2 as cs
 
 
 corrections=[]
-flavor_map=[( 'FR_mva085_mu', 13), ('FR_mva090_el',11)]
+flavor_map={
+    "2016APV_2016" : [( 'FR_mva085_mu', 13), ('FR_mva090_el',11)],
+    "2017"         : [( 'FR_mva085_mu', 13), ('FR_mva090_el',11)],
+    "2018"         : [( 'FR_mva085_mu', 13), ('FR_mva090_el',11)],
+    "2022_2022EE"  : [( 'FR_mva085_mu', 13), ('FR_mva064_el',11)],
+}
 
 
 all_corrections=[]
-for era in [ "2016APV_2016", "2017", "2018"]:
+for era in [ "2016APV_2016", "2017", "2018", "2022_2022EE"]:
     content_perflavor={}
-    for flavor, pdgId in flavor_map:
+    for flavor, pdgId in flavor_map[era]:
         suffix = "" if "mu" in flavor else "_NC"
         content={}
         for syst in [ "", "_up", "_down", "_pt1", "_pt2", "_be1", "_be2"]:
-            fakerate = correctionlib.convert.from_uproot_THx(f"data/fr_{era}_recorrected.root:{flavor}_data_comb{suffix}_recorrected{syst}", axis_names=['pt', 'abseta'], flow='error')
+            recorrected = "" if era == "2022_2022EE" else '_recorrected' 
+            fakerate = correctionlib.convert.from_uproot_THx(f"data/fr_{era}{recorrected}.root:{flavor}_data_comb{suffix}{recorrected}{syst}", axis_names=['pt', 'abseta'], flow='error')
             content[syst]=fakerate
     
         contents=[ cs.CategoryItem(key=key, value=content[key].data) for key in content]

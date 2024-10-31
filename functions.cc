@@ -62,6 +62,14 @@ ROOT::RVec<float> smoothBFlav(const ROOT::RVec<float> jetpt, float ptmin, float 
   return x*wploose*scale_loose + (1-x)*wpmedium;
 }
 
+ROOT::RVec<float> smoothSIP(const ROOT::RVec<float> pt, float sipmin, float sipmax, float ptmin, float ptmax)
+{
+  auto x = bound_to( (pt - ptmin)/(ptmax-ptmin), 0.0, 1.0);
+  return x*sipmax+(1-x)*sipmin;
+}
+
+
+
 ROOT::RVec<bool> isLoose( const ROOT::RVec<float>& miniPFRelIso_all, const ROOT::RVec<float>& sip3d,
                           const ROOT::RVec<int>& pdgId, const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& looseId)
 {
@@ -101,7 +109,7 @@ ROOT::RVec<bool> isFO_TTH( const ROOT::RVec<float>& conePt, const ROOT::RVec<flo
 ROOT::RVec<bool> isFO_run3( const ROOT::RVec<float>& conePt, const ROOT::RVec<float>& jetBTagDeepFlav,
                             const ROOT::RVec<int>& pdgId, const ROOT::RVec<bool>& ttH_idEmu_cuts_E3,
                             const ROOT::RVec<float>& mvaTTH, const ROOT::RVec<float>& pt,
-                            const ROOT::RVec<float>& jetRelIso, 
+                            const ROOT::RVec<float>& jetRelIso, const ROOT::RVec<float>& sip3d, const ROOT::RVec<float>& mvaIso,
                             float bL, float bM,
                             const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& convVeto, float mvaelwp, float mvamuwp)
 {
@@ -111,9 +119,10 @@ ROOT::RVec<bool> isFO_run3( const ROOT::RVec<float>& conePt, const ROOT::RVec<fl
   auto el_mask = (abs(pdgId) == 11 );
   auto mvacut = mvaelwp*el_mask + (!el_mask)*mvamuwp;
   auto djsmoothcut = smoothBFlav(0.9*pt*(1+jetRelIso), 20, 45, bL, bM);
+  auto sipmoothcut = smoothSIP(  0.9*pt*(1+jetRelIso), 2.5,8.0, 15, 45);
   auto ret =  ((conePt > 15) & (jetBTagDeepFlav < bM) & ttH_idEmu_cuts_E3 & ((abs(pdgId) == 13) | ((lostHits == 0) & (convVeto !=0 ))) & ( (mvaTTH > mvacut) | \
-                                                                                                                                           ((abs(pdgId) == 13) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.50)) | \
-                                                                                                                                           ((abs(pdgId) == 11) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.70))));
+                                                                                                                                           ((abs(pdgId) == 13) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.50) & (sip3d < sipmoothcut)) | \
+                                                                                                                                           ((abs(pdgId) == 11) & (jetRelIso < 1.0) & (mvaIso > 0.6))));
 
   return ret; 
 
@@ -143,8 +152,13 @@ int dummyPrint( const ROOT::RVec<float>& isSelected, const ROOT::RVec<float>& et
   return 1;
 }
 
-int printEvt( long int event, long int lumi, int run){
-  std::cout << run << "|" << event << "|" << lumi << std::endl;
+int printEvt( long int event, long int lumi, int run, std::string suffix=""){
+  std::cout << run << "|" << event << "|" << lumi << suffix <<  std::endl;
+  return 1;
+}
+
+int printVar( float var ){
+  std::cout << var << std::endl;
   return 1;
 }
 

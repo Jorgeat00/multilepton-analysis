@@ -24,7 +24,8 @@ for what in [ 'quad', 'lin']:
                 q=float(f.read().rstrip().replace(f"This point is rejected at the {nsig} sigma level if the test stat -2*deltaNLL  >", ""))
             if np.isnan(q):
                 continue
-            points.append( (ctWI, ctZI, q) )
+            wilksq={ 1 : 2.3, 2 : 5.99}[nsig]
+            points.append( (ctWI, ctZI, q-wilksq) )
 
     
         gr=ROOT.TGraph2D( len(points) )

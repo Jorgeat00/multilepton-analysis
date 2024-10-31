@@ -55,6 +55,7 @@ cuts_3l = Flow("SR_3l",
 plots_3l = [
     Plot("nLepFO"     , "nLepFO"     , (7,-0.5,6.5), xTitle="nLepFO"),
     Plot("nJet25", "nJet25", (7,-0.5,6.5)),
+    Plot("nBJetMedium25", "nBJetMedium25", (4,-0.5,3.5)),
     Plot("Jet_isSelected", "Jet_isSelected", (2,-0.5,1.5)),
     Plot("mZ1_FO", "mZ1_FO", (50,0,200)),
 
@@ -67,6 +68,6 @@ plots_3l = [
 maker = Processor()
 maker.book(data_3l  , lumi, cuts_3l  , plots_3l  , eras=eras, withUncertainties=True)
 results=maker.runPlots()
-PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True).printSet(results, "plots_{flow}/{era}")
+PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True).printSet(results, "plots_{flow}/{era}", maxRatioRange=(0.5,1.5), showRatio=True) 
 
 
