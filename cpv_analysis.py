@@ -19,8 +19,8 @@ all_data = all_data_run2+all_data_run3
 import ROOT
 ROOT.EnableImplicitMT(16)
 import numpy as np
-#verbosity = ROOT.Experimental.RLogScopedVerbosity(ROOT.Detail.RDF.RDFLogChannel(),
-#                                                  ROOT.Experimental.ELogLevel.kInfo)# 255-ROOT.Experimental.ELogLevel.kDebug)
+verbosity = ROOT.Experimental.RLogScopedVerbosity(ROOT.Detail.RDF.RDFLogChannel(),
+                                                  ROOT.Experimental.ELogLevel.kInfo)# 255-ROOT.Experimental.ELogLevel.kDebug)
 
 from CMGRDF.stat import DatacardWriter
 
