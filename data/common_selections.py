@@ -17,7 +17,7 @@ lepton_selection = [
     Define(  "LepGood_conePt", "conept_TTH( LepGood_pdgId, LepGood_mediumId, LepGood_mvaTTHUL, LepGood_jetRelIso, LepGood_pt, mvaelwp, mvamuwp)", eras=run2eras),
     Define(  "LepGood_ttH_idEmu_cuts_E3", "ttH_idEmu_cuts_E3( LepGood_pdgId, LepGood_hoe, LepGood_eta, LepGood_deltaEtaSC,LepGood_eInvMinusPInv,LepGood_sieie )", eras=run2eras),
     Define(  "LepGood_isLoose", "isLoose( LepGood_miniPFRelIso_all, LepGood_sip3d, LepGood_pdgId, LepGood_lostHits, LepGood_looseId)", eras=run2eras),
-    Define(  "LepGood_isFO", "(LepGood_isLoose) & (isFO_TTH( LepGood_conePt, LepGood_jetBTagDeepFlav, LepGood_pdgId, LepGood_ttH_idEmu_cuts_E3, LepGood_mvaTTHUL, LepGood_pt, LepGood_jetRelIso, LepGood_mvaFall17V2noIso_WP90, bTagCut_loose, bTagCut_medium, mvaelwp, mvamuwp))", eras=run2eras),
+    Define(  "LepGood_isFO", "(LepGood_isLoose) & (isFO_TTH( LepGood_conePt, LepGood_jetBTagDeepFlav, LepGood_pdgId, LepGood_ttH_idEmu_cuts_E3, LepGood_mvaTTHUL, LepGood_pt, LepGood_jetRelIso, LepGood_mvaFall17V2noIso_WP90, bTagCut_loose, bTagCut_medium, LepGood_lostHits, LepGood_convVeto, mvaelwp, mvamuwp))", eras=run2eras),
     Define(  "LepGood_isTight", "isTight( LepGood_isFO, LepGood_pdgId, LepGood_mediumId, LepGood_mvaTTHUL, mvaelwp, mvamuwp)", eras=run2eras),
 
     # Run3 selection
