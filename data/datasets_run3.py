@@ -20,11 +20,11 @@ conversion_samples = ["TTG_1Jets_PTG_100to200", "TTG_1Jets_PTG_10to100", "TTG_1J
 eras=['2022', '2022EE']
 
 data_3l = [
-    Process( "Rares", makeMCs(rares,[prompt_3l_selection], eras,P), fillColor=ROOT.kAzure-9, normUncertainty=[NormUncertainty("rares_norm", 1.5)]+lumiUncertainties),
-    Process( "tZq"  , makeMCs("TZQB", [prompt_3l_selection]+[Append(x) for x in [ fsr_common, AddWeightUncertainty("tZQ_ISR", "PSWeight[0]", "PSWeight[2]")]], eras,P), fillColor=ROOT.kRed, normUncertainty=[NormUncertainty("tZq_norm", 1.1)]+lumiUncertainties),
-    Process( "TTZ"  , makeMCs( ttzs, [prompt_3l_selection]+[Append(x) for x in [ fsr_common, AddWeightUncertainty("ttZ_ISR", "PSWeight[0]", "PSWeight[2]") ]],eras,P), fillColor=ROOT.kSpring+2, normUncertainty=[NormUncertainty("ttZ_norm", 1.1)]+ lumiUncertainties),
-    Process( "Diboson"   , makeMCs( dibosons, [prompt_3l_selection,Append(AddWeightUncertainty("diboson_njets", "1+0.1*max(nJet25,5)"))], eras,P), fillColor=ROOT.kViolet-4,normUncertainty=[NormUncertainty("diboson_norm", 1.2)]+ lumiUncertainties),
-    Process( "Conversions", makeMCs( conversion_samples, [conv_3l_selection], eras,P), fillColor=ROOT.kOrange, normUncertaintyertainty=[NormUncertainty("conv_norm", 1.3)]+ lumiUncertainties),
+    Process( "Rares", makeMCs(rares,[prompt_3l_selection], eras,P), fillColor=ROOT.kAzure-9, normUncertainty=[NormUncertainty("CMS_TOP24012_raresnorm", 1.5)]+lumiUncertainties),
+    Process( "tZq"  , makeMCs("TZQB", [prompt_3l_selection]+[Append(x) for x in [ fsr_common, AddWeightUncertainty("tZq_ps_isr", "PSWeight[0]", "PSWeight[2]")]], eras,P), fillColor=ROOT.kRed, normUncertainty=[NormUncertainty("tZq_norm", 1.1)]+lumiUncertainties),
+    Process( "TTZ"  , makeMCs( ttzs, [prompt_3l_selection]+[Append(x) for x in [ fsr_common, AddWeightUncertainty("ttZ_ps_isr", "PSWeight[0]", "PSWeight[2]") ]],eras,P), fillColor=ROOT.kSpring+2, normUncertainty=[NormUncertainty("ttZ_norm", 1.1)]+ lumiUncertainties),
+    Process( "Diboson"   , makeMCs( dibosons, [prompt_3l_selection,Append(AddWeightUncertainty("diboson_njets", "1+0.1*min(nJet25,5)"))], eras,P), fillColor=ROOT.kViolet-4,normUncertainty=[NormUncertainty("CMS_TOP24012_dibosonnorm", 1.2)]+ lumiUncertainties),
+    Process( "Conversions", makeMCs( conversion_samples, [conv_3l_selection], eras,P), fillColor=ROOT.kOrange, normUncertaintyertainty=[NormUncertainty("CMS_TOP24012_convnorm", 1.3)]+ lumiUncertainties),
 ]
 
                                                                                                                                                                                
