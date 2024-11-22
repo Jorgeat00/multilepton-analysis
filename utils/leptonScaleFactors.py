@@ -54,7 +54,7 @@ class LeptonScaleFactorDefine( Define ):
                 for syst in ['_el', '_mu']:
                     rdf=rdf.Vary( self.name,
                                   self.expr.replace("<syst>", '"%s"'%syst).replace(f"leptonSF_{self.era}", f"leptonSF_{self.era}_syst"),
-                                  variationTags=['up', 'down'], variationName=f"CMS_eff_ttHl_{syst}")
+                                  variationTags=['up', 'down'], variationName=f"CMS_TOP24012{syst}")
             return rdf
            
         
@@ -115,7 +115,7 @@ class ElectronRecoSFDefine( Define ):
             if self.doSyst:
                 rdf=rdf.Vary( self.name,
                               self.expr.replace("<syst>", '""').replace(f"leptonSF_reco_{self.era}", f"leptonSF_reco_{self.era}_syst"),
-                              variationTags=['up', 'down'], variationName=f"CMS_eff_ttHl_el")
+                              variationTags=['up', 'down'], variationName=f"CMS_TOP24012_el")
             return rdf
            
         
@@ -127,4 +127,4 @@ class ElectronRecoSFDefine( Define ):
 leptonSFsequences       = [ LeptonScaleFactorDefine(nlep, True, eras=[era]) for era in  run2eras+run3eras for nlep in [2,3]]
 leptonSFsequences.extend( [ ElectronRecoSFDefine(nlep, True, eras=[era]) for era in  run3eras for nlep in [2,3]])
 leptonSFsequences.extend( [ Define(f"leptonSFreco_weight_{nlep}l", "1", eras=[era], onData=False, onDataDriven=False) for era in  run2eras for nlep in [2,3]]) # reco-corrections are already included in the run 2 json
-leptonSFsequences.extend( [ Define("triggerSF_3l", "1")] + [ AddWeightUncertainty(f"CMS_trigger_eff_{era}", "1.01", eras=[era]) for era in run2eras+run3eras])
+leptonSFsequences.extend( [ Define("triggerSF_3l", "1")] + [ AddWeightUncertainty(f"CMS_TOP24012_trigger_eff_{era}", "1.01", eras=[era]) for era in run2eras+run3eras])

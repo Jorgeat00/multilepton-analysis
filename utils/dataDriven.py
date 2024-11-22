@@ -178,9 +178,9 @@ class FakeRateDefine( Define ):
             rdf= rdf.Define(self.name, self.expr)
             if self.doSyst:
                 for lep in ['e', 'm'] :
-                    rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_norm(').replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_ttHl_FR{lep}_norm')
-                    rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_be(')  .replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_ttHl_FR{lep}_be')
-                    rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_pt(')  .replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_ttHl_FR{lep}_pt')
+                    rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_norm(').replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_TOP24012_FR{lep}_norm')
+                    rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_be(')  .replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_TOP24012_FR{lep}_be')
+                    rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_pt(')  .replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_TOP24012_FR{lep}_pt')
             return rdf
 
         
