@@ -88,7 +88,8 @@ ROOT::RVec<bool> isFO_TTH( const ROOT::RVec<float>& conePt, const ROOT::RVec<flo
                            const ROOT::RVec<int>& pdgId, const ROOT::RVec<bool>& ttH_idEmu_cuts_E3,
                            const ROOT::RVec<float>& mvaTTHUL, const ROOT::RVec<float>& pt,
                            const ROOT::RVec<float>& jetRelIso, const ROOT::RVec<int>& mvaFall17V2noIso_WP90,
-                           float bL, float bM, float mvaelwp, float mvamuwp)
+                           float bL, float bM,
+                           const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& convVeto, float mvaelwp, float mvamuwp)
 {
 
 
@@ -96,9 +97,9 @@ ROOT::RVec<bool> isFO_TTH( const ROOT::RVec<float>& conePt, const ROOT::RVec<flo
   auto el_mask = (abs(pdgId) == 11 );
   auto mvacut = mvaelwp*el_mask + (!el_mask)*mvamuwp;
   auto djsmoothcut = smoothBFlav(0.9*pt*(1+jetRelIso), 20, 45, bL, bM);
-  auto ret =  ((conePt > 10) & (jetBTagDeepFlav < bM) & ttH_idEmu_cuts_E3 & ( (mvaTTHUL > mvacut) | \
-                                                                              ((abs(pdgId) == 13) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.50)) | \
-                                                                              ((abs(pdgId) == 11) & (jetBTagDeepFlav<djsmoothcut) & mvaFall17V2noIso_WP90 & (jetRelIso < 1.0))));
+  auto ret =  ((conePt > 10) & (jetBTagDeepFlav < bM) & ttH_idEmu_cuts_E3 & ((abs(pdgId) == 13) | ((lostHits == 0) & (convVeto !=0 ))) & ( (mvaTTHUL > mvacut) | \
+                                                                                                                                           ((abs(pdgId) == 13) & (jetBTagDeepFlav<djsmoothcut) & (jetRelIso < 0.50)) | \
+                                                                                                                                           ((abs(pdgId) == 11) & (jetBTagDeepFlav<djsmoothcut) & mvaFall17V2noIso_WP90 & (jetRelIso < 1.0))));
 
   return ret; 
 
