@@ -46,7 +46,7 @@ CMS.SetEnergy("")
 CMS.ResetAdditionalInfo()
 CMS.SetLumi("140 fb^{-1} (13 TeV) + 35 fb^{-1} (13.6 TeV)",unit="")
 
-canv = CMS.cmsCanvas('', -5, 5, -6, 6, 'c_{tW}^{I}', 'c_{tZ}^{I}', square = CMS.kSquare, with_z_axis=True)
+canv = CMS.cmsCanvas('', -5, 5, -15, 15, 'c_{tW}^{I}', 'c_{tZ}^{I}', square = CMS.kSquare, with_z_axis=True)
 canv.Draw()
 
 CMS.SetAlternative2DColor( histo )
