@@ -1,5 +1,5 @@
 from CMGRDF import Cut, AddWeight, Data, DataSample, MCSample, DataDrivenSample, Process, Define, Flow, ReDefine
-from CMGRDF.cms.jmeUncertainties import JMEUncertaintiesDefine, JetVetoMapCut
+from CMGRDF.cms.jmeUncertainties import JMEUncertaintiesDefine, JetVetoMapCut, JetPuIDSF
 from CMGRDF.cms.eras import run2eras, run3eras, suberas_perera
 
 jetAlgoPerEra = dict( [(era, "AK4PFchs") for era in run2eras] + [(era, "AK4PFPuppi") for era in run3eras])
@@ -37,7 +37,14 @@ for era in run2eras+run3eras:
     jme_sequences.append( JMEUncertaintiesDefine(doMET=False,jetAlgo=jetAlgoPerEra[era],suffix="mc_jets_%s"%era, doSyst=True, onMC=True, onData=False, onDataDriven=False, eras=[era], metcollection=metNamePerEra[era], splitJER=True, uncSources=uncSources))
 
 
-# now we add jet veto maps for run3
+# now we add jet veto maps for run3. no PU ID SF for run 3
 for era in run3eras:
-    jme_sequences.append( JetVetoMapCut( "jetVetoMapCut", era ) )
-    
+    jme_sequences.append( JetVetoMapCut( "jetVetoMapCut", eras=[era] ) )
+
+# pu ID weight for run 2. nothing for run 3
+# these are applied after all selection cuts
+jme_sequences_after=[]
+for era in run2eras:
+    jme_sequences_after.append( JetPuIDSF( eras=[era], jetCol="SelJet" ) )
+for era in run3eras:
+    jme_sequences_after.append( Define( "weight_jetPUId", "1", eras=[era] ) )

@@ -10,7 +10,7 @@ from data.trigger import trigger_definition_sequence
 from utils.dataDriven import FlipRateDefine, FakeRateDefine
 from utils.leptonScaleFactors  import leptonSFsequences
 from utils.btagSF              import btagsf_sequences
-from utils.jmesequences        import jme_sequences
+from utils.jmesequences        import jme_sequences, jme_sequences_after
 from data.datasets import data_3l as all_data_run2
 from data.datasets_run3 import data_3l as all_data_run3
 
@@ -81,11 +81,12 @@ cuts=[         AddWeight("prescaleFromSkim", "prescaleFromSkim", onData=True, on
                Define( "nMuons", "(abs(LepFO_pdgId[0]) == 13) +(abs(LepFO_pdgId[1]) == 13) +(abs(LepFO_pdgId[2]) == 13) "),
                jme_sequences,
                jet_selection_forward,
+               jme_sequences_after,
                Cut( "zpeak", "TMath::Abs( mZ1_FO - 91.16) < 15"),
                Cut( "1bl", "nBJetMedium25>0"),
                leptonSFsequences,
                btagsf_sequences,
-               AddWeight("mcWeight", "puWeight*leptonSF_weight_3l*leptonSFreco_weight_3l*btagSF_fixedWP*triggerSF_3l", onData=False, onDataDriven=False), #
+               AddWeight("mcWeight", "puWeight*leptonSF_weight_3l*leptonSFreco_weight_3l*btagSF_fixedWP*weight_jetPUId", onData=False, onDataDriven=False), #
                Cut( "1j", "nJet25 > 1"), 
                [Define("eraFlag", "%d"%i, eras=[era]) for i,era in enumerate("2016,2016APV,2017,2018,2022,2022EE".split(","))],
                Define( "trainingInputs", "prepareTraining( LepFO_p4, LepFO_pdgId, SelJet_p4, (SelJet_btagDeepFlavB > bTagCut_medium) & (SelJet_isCentral), (SelJet_btagDeepFlavB > bTagCut_loose) & (SelJet_isCentral), Z_candidate_pair, MET_pt, MET_phi)"),
@@ -125,11 +126,11 @@ plots=[Plot(networks[1]['variable'], networks[1]['variable'] , networks[1]['binn
 maker.book(all_data  , lumi, cuts_3l_ctZI_region  , plots, eras=eras, withUncertainties=True)
 
 results=maker.runPlots(mergeEras=True)
-PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_oct31/{flow}/",  maxRatioRange=(0.5,1.5), showRatio=True)
+PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_nov20/{flow}",  maxRatioRange=(0.5,1.5), showRatio=True)
 
 cardMaker = DatacardWriter(regularize=True, autoMCStats=True)
-cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), "plots_oct31/{flow}")
-cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), "plots_oct31/{flow}")
+cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), "plots_nov20/{flow}")
+cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), "plots_nov20/{flow}")
 
 
 
