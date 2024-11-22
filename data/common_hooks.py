@@ -33,4 +33,4 @@ prompt_3l_selection   = CMGRDF.modifiers.Append( lepton_gen_flags + [Cut("gen_pr
 conv_2lss_selection = CMGRDF.modifiers.Append( lepton_gen_flags + [Cut("gen_conv_2lss", "(LepFO_mcPromptGamma[0]==1) | (LepFO_mcPromptGamma[1]==1)")])
 conv_3l_selection   = CMGRDF.modifiers.Append( lepton_gen_flags + [Cut("gen_conv_3l"  , "(LepFO_mcPromptGamma[0]==1) | (LepFO_mcPromptGamma[1]==1) | (LepFO_mcPromptGamma[2]==1)")])
 
-fsr_common=AddWeightUncertainty("FSR", "PSWeight[1]", "PSWeight[3]")
+fsr_common=[AddWeightUncertainty("ps_fsr", "PSWeight[1]", "PSWeight[3]")] + [ AddWeightUncertainty(f"pdf_{i}", f"max(0.95f,min(1.05f,LHEPdfWeight[{i}]))", f"1./max(0.95f,min(1.05f,LHEPdfWeight[{i}]))") for i in range(100)] # some samples have outliers that break everything
