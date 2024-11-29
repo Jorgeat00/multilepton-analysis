@@ -10,7 +10,7 @@ from data.trigger import trigger_definition_sequence
 from utils.dataDriven import FlipRateDefine, FakeRateDefine
 from utils.leptonScaleFactors  import leptonSFsequences
 from utils.btagSF              import btagsf_sequences
-from utils.jmesequences        import jme_sequences
+from utils.jmesequences        import jme_sequences, jme_sequences_after
 from data.datasets import data_3l as all_data_run2
 from data.datasets_run3 import data_3l as all_data_run3
 
@@ -66,9 +66,10 @@ cuts=[         AddWeight("prescaleFromSkim", "prescaleFromSkim", onData=True, on
                Define( "nMuons", "(abs(LepFO_pdgId[0]) == 13) +(abs(LepFO_pdgId[1]) == 13) +(abs(LepFO_pdgId[2]) == 13) "),
                jme_sequences,
                jet_selection_forward,
+               jme_sequences_after,
                leptonSFsequences,
                btagsf_sequences,
-               AddWeight("mcWeight", "puWeight*leptonSF_weight_3l*leptonSFreco_weight_3l*btagSF_fixedWP", onData=False, onDataDriven=False), #
+               AddWeight("mcWeight", "puWeight*leptonSF_weight_3l*leptonSFreco_weight_3l*btagSF_fixedWP*weight_jetPUId", onData=False, onDataDriven=False), #
                               
 
 ]
@@ -95,7 +96,7 @@ plots=[
     Plot("lep1_pt"  , "LepFO_conePt[0]" , (20,15,200)),
     Plot("lep2_pt"  , "LepFO_conePt[1]" , (20,15,200)),
     Plot("lep3_pt"  , "LepFO_conePt[2]" , (20,15,200)),
-    Plot("nJet"     , "nJet25"          , (5,-0.5,4.5)),
+    Plot("nJet"     , "nJet25"          , (5,-0.5,4.5), moreY=2.0),
 
     Plot("nBJetMedium25", "nBJetMedium25"       , (5,-0.5,4.5)),
     Plot("nBJetLoose25", "nBJetLoose25"       , (5,-0.5,4.5)),
