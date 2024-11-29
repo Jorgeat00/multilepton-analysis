@@ -46,10 +46,17 @@ plot1DScan.py higgsCombinequad_prof_ctZI.MultiDimFit.mH120.root --POI ctZI -o sc
 
 # FitDiagnostics for plots 
 combineTool.py wps.root -M FitDiagnostics  -n asimov_sm  -t -1 --setParameters ctWI=0,ctZI=0 --saveShapes --saveWithUncertainties
+
 combineTool.py wps.root -M FitDiagnostics  -n asimov_ctWI_2  -t -1 --setParameters ctWI=2,ctZI=0 --saveShapes
 combineTool.py wps.root -M FitDiagnostics  -n asimov_ctZI_2  -t -1 --setParameters ctWI=0,ctZI=2 --saveShapes
 combineTool.py wps_quad.root -M FitDiagnostics  -n asimov_quad_ctWI_2  -t -1 --setParameters ctWI=2,ctZI=0 --saveShapes
 combineTool.py wps_quad.root -M FitDiagnostics  -n asimov_quad_ctZI_2  -t -1 --setParameters ctWI=0,ctZI=2 --saveShapes
+
+combineTool.py wps.root -M FitDiagnostics  -n asimov_ctWI_1  -t -1 --setParameters ctWI=1,ctZI=0 --saveShapes
+combineTool.py wps.root -M FitDiagnostics  -n asimov_ctZI_1  -t -1 --setParameters ctWI=0,ctZI=1 --saveShapes
+combineTool.py wps_quad.root -M FitDiagnostics  -n asimov_quad_ctWI_1  -t -1 --setParameters ctWI=1,ctZI=0 --saveShapes
+combineTool.py wps_quad.root -M FitDiagnostics  -n asimov_quad_ctZI_1  -t -1 --setParameters ctWI=0,ctZI=1 --saveShapes
+
 
 combineTool.py wps.root      -M MultiDimFit --algo grid -P ctWI -P ctZI -n lin_ctZI_ctWI  --setParameterRanges ctWI=-5,5:ctZI=-6,6 -t -1 --points 5000
 combineTool.py wps_quad.root -M MultiDimFit --algo grid -P ctWI -P ctZI -n quad_ctZI_ctWI --setParameterRanges ctWI=-5,5:ctZI=-6,6 -t -1 --points 5000
