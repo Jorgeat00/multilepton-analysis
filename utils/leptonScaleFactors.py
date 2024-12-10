@@ -6,7 +6,7 @@ from CMGRDF.CorrectionlibFactory import CorrectionlibFactory
 from CMGRDF.cms.eras import run2eras, run3eras
 from CMGRDF import AddWeightUncertainty
 class LeptonScaleFactorDefine( Define ):
-    def __init__(self, nlep, doSyst, **options):
+    def __init__(self, nlep, doSyst, variationName, **options):
         if len(options['eras']) != 1:
             raise RuntimeError("Can only use LeptonScaleFactorDefine for a single era")
         self.era=options['eras'][0]
@@ -18,6 +18,7 @@ class LeptonScaleFactorDefine( Define ):
         
         self._fname = f"data/leptonSF_{self.era}.json.gz"
         self._corrname = f"leptonSF" 
+        self.variationName = variationName
         self.doSyst=doSyst
         self._init = False
 
@@ -54,7 +55,7 @@ class LeptonScaleFactorDefine( Define ):
                 for syst in ['_el', '_mu']:
                     rdf=rdf.Vary( self.name,
                                   self.expr.replace("<syst>", '"%s"'%syst).replace(f"leptonSF_{self.era}", f"leptonSF_{self.era}_syst"),
-                                  variationTags=['up', 'down'], variationName=f"CMS_TOP24012{syst}")
+                                  variationTags=['up', 'down'], variationName=f"{self.variationName}{syst}")
             return rdf
            
         
@@ -65,7 +66,7 @@ class LeptonScaleFactorDefine( Define ):
 
 
 class ElectronRecoSFDefine( Define ):
-    def __init__(self, nlep, doSyst, **options):
+    def __init__(self, nlep, doSyst, variationName, **options):
 
         if len(options['eras']) != 1:
             raise RuntimeError("Can only use ElectronRecoSFDefine for a single era")
@@ -79,6 +80,7 @@ class ElectronRecoSFDefine( Define ):
         self._fname = f"data/electron_{self.era}.json"
         self._corrname = f"Electron-ID-SF" 
         self.doSyst=doSyst
+        self.variationName = variationName
         self._init = False
 
     def init( self ):
@@ -115,7 +117,7 @@ class ElectronRecoSFDefine( Define ):
             if self.doSyst:
                 rdf=rdf.Vary( self.name,
                               self.expr.replace("<syst>", '""').replace(f"leptonSF_reco_{self.era}", f"leptonSF_reco_{self.era}_syst"),
-                              variationTags=['up', 'down'], variationName=f"CMS_TOP24012_el")
+                              variationTags=['up', 'down'], variationName = self.variationName)
             return rdf
            
         
@@ -124,7 +126,7 @@ class ElectronRecoSFDefine( Define ):
             raise
             
 
-leptonSFsequences       = [ LeptonScaleFactorDefine(nlep, True, eras=[era]) for era in  run2eras+run3eras for nlep in [2,3]]
-leptonSFsequences.extend( [ ElectronRecoSFDefine(nlep, True, eras=[era]) for era in  run3eras for nlep in [2,3]])
-leptonSFsequences.extend( [ Define(f"leptonSFreco_weight_{nlep}l", "1", eras=[era], onData=False, onDataDriven=False) for era in  run2eras for nlep in [2,3]]) # reco-corrections are already included in the run 2 json
+leptonSFsequences       = [ LeptonScaleFactorDefine( nlep, True, eras=[era], variationName = "CMS_TOP24012") for era in  run2eras+run3eras for nlep in [3]]
+leptonSFsequences.extend( [ ElectronRecoSFDefine(nlep, True, eras=[era], variationName = "CMS_TOP24012_el") for era in  run3eras for nlep in [3]])
+leptonSFsequences.extend( [ Define(f"leptonSFreco_weight_{nlep}l", "1", eras=[era], onData=False, onDataDriven=False) for era in  run2eras for nlep in [3]]) # reco-corrections are already included in the run 2 json
 leptonSFsequences.extend( [ Define("triggerSF_3l", "1")] + [ AddWeightUncertainty(f"CMS_TOP24012_trigger_eff_{era}", "1.01", eras=[era]) for era in run2eras+run3eras])
