@@ -1,5 +1,3 @@
-# remove 2018 prefiring
-
 import CMGRDF
 
 from CMGRDF import *
@@ -17,7 +15,7 @@ from data.datasets_run3 import data_3l as all_data_run3
 all_data = all_data_run2+all_data_run3
 
 import ROOT
-ROOT.EnableImplicitMT(16)
+
 import numpy as np
 verbosity = ROOT.Experimental.RLogScopedVerbosity(ROOT.Detail.RDF.RDFLogChannel(),
                                                   ROOT.Experimental.ELogLevel.kInfo)# 255-ROOT.Experimental.ELogLevel.kDebug)
@@ -47,8 +45,9 @@ runPlots=False
 testSignal=False
 runCards=True
 
-ROOT.gInterpreter.Declare(open( "functions.cc").read())
-ROOT.gInterpreter.Declare(open( "cpv/training_class_v2.cc").read())
+
+Declare("".join(open( "functions.cc")))
+Declare("".join(open("cpv/training_class_v2.cc")))
 
 
 networks=[
@@ -61,7 +60,7 @@ networks=[
 ]
 
 for network in networks:
-    ROOT.gInterpreter.Declare(f'OnnxDNNEvaluator {network["variable"]}_eval("data/networks/{network["name"]}.onnx", true);')
+    Declare(f'OnnxDNNEvaluator {network["variable"]}_eval("data/networks/{network["name"]}.onnx", true);')
                          
 inputVars=[x for x in dir(ROOT.cpvTraining) if x.startswith("_input")]
 
@@ -103,10 +102,6 @@ cuts_3l_ctZI_region = Flow("SR_3l_ctZI", cuts + [Cut("ctZI_vs_ctWI", "TMath::Abs
 cuts_3l_ctWI_region = Flow("SR_3l_ctWI", cuts + [Cut("ctZI_vs_ctWI", "TMath::Abs(ctZI_score[0]) < TMath::Abs( ctWI_score[0] )")])
 
 
-maker = Processor(cache=SimpleCache())
-
-
-
 crossed_terms=[ ('ctWI_1p0_ctZI_1p0', 46)]
 
 for signal in ["TTLL_CPV", "TZQ_CPV"]:
@@ -118,19 +113,21 @@ for signal in ["TTLL_CPV", "TZQ_CPV"]:
                                   ], signal=True, fillColor=ROOT.kBlue))
         
 
-                
-plots=[Plot(networks[0]['variable'], networks[0]['variable'] , networks[0]['binning'], logy=True, yMin=0.1, legend="off") ]
-maker.book(all_data  , lumi, cuts_3l_ctWI_region  , plots, eras=eras, withUncertainties=True)
+if __name__ == "__main__":
+    from CMGRDF.utils import processorFromCommandLineArgs
+    maker = processorFromCommandLineArgs()                
+    plots=[Plot(networks[0]['variable'], networks[0]['variable'] , networks[0]['binning'], logy=True, yMin=0.1, legend="off") ]
+    maker.book(all_data  , lumi, cuts_3l_ctWI_region  , plots, eras=eras, withUncertainties=True)
 
-plots=[Plot(networks[1]['variable'], networks[1]['variable'] , networks[1]['binning'], logy=True, yMin=0.1, legend="off") ]
-maker.book(all_data  , lumi, cuts_3l_ctZI_region  , plots, eras=eras, withUncertainties=True)
+    plots=[Plot(networks[1]['variable'], networks[1]['variable'] , networks[1]['binning'], logy=True, yMin=0.1, legend="off") ]
+    maker.book(all_data  , lumi, cuts_3l_ctZI_region  , plots, eras=eras, withUncertainties=True)
 
-results=maker.runPlots(mergeEras=True)
-PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_nov20/{flow}",  maxRatioRange=(0.5,1.5), showRatio=True)
+    results=maker.runPlots(mergeEras=True)
+    PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_nov20/{flow}",  maxRatioRange=(0.5,1.5), showRatio=True)
 
-cardMaker = DatacardWriter(regularize=True, autoMCStats=True)
-cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), "plots_nov20/{flow}")
-cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), "plots_nov20/{flow}")
+    cardMaker = DatacardWriter(regularize=True, autoMCStats=True)
+    cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), "plots_nov20/{flow}")
+    cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), "plots_nov20/{flow}")
 
 
 
