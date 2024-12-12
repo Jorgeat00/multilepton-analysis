@@ -1,5 +1,7 @@
 import os
 import ROOT
+import pathlib
+datadir = str(pathlib.Path(__file__).resolve().parent.parent / "data")
 
 from CMGRDF.init import Declare
 from CMGRDF.flow import Define, Vary
@@ -17,7 +19,7 @@ class LeptonScaleFactorDefine( Define ):
                           onData=False, onDataDriven=False, **options)
 
         
-        self._fname = f"data/leptonSF_{self.era}.json.gz"
+        self._fname = f"{datadir}/leptonSF_{self.era}.json.gz"
         self._corrname = f"leptonSF" 
         self.doSyst=doSyst
         self._init = False
@@ -79,7 +81,7 @@ class ElectronRecoSFDefine( Define ):
                           f"leptonSF_reco_{self.era}( LepFO_pt, LepFO_eta, LepFO_pdgId, {nlep}, <syst>)",
                           onData=False, onDataDriven=False, **options)
 
-        self._fname = f"data/electron_{self.era}.json"
+        self._fname = f"{datadir}/electron_{self.era}.json"
         self._corrname = f"Electron-ID-SF" 
         self.doSyst=doSyst
         self._init = False

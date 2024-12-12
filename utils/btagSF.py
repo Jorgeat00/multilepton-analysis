@@ -1,5 +1,7 @@
 import os
 import ROOT
+import pathlib
+datadir = str(pathlib.Path(__file__).resolve().parent.parent / "data")
 
 from CMGRDF.init import Declare
 from CMGRDF.flow import Define
@@ -31,7 +33,7 @@ class BTagSFFixedWPDefine( Define ):
                           onData=False, onDataDriven=False, **options)
 
         self._fname = f"/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/BTV/{era_mapping[self.era]}/btagging.json.gz"
-        self._fname_eff = f"data/btagging_eff_{self.era}.json.gz"
+        self._fname_eff = f"{datadir}/btagging_eff_{self.era}.json.gz"
         self.disc_json=disc_json
         self.doSyst=doSyst
         self._init=False

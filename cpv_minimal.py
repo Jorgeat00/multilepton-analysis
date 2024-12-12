@@ -1,4 +1,6 @@
 from CMGRDF import *
+import pathlib
+datadir = str(pathlib.Path(__file__).resolve().parent / "data")
 
 from data.trigger import trigger_definition_sequence
 from utils.leptonScaleFactors  import leptonSFsequences
@@ -49,7 +51,7 @@ networks=[
 ]
 
 for network in networks:
-    Declare(f'OnnxDNNEvaluator {network["variable"]}_eval("data/networks/{network["name"]}.onnx", true);')
+    Declare(f'OnnxDNNEvaluator {network["variable"]}_eval("{datadir}/networks/{network["name"]}.onnx", true);')
                          
 inputVars=[x for x in dir(ROOT.cpvTraining) if x.startswith("_input")]
 
@@ -104,7 +106,7 @@ for signal in ["TTLL_CPV", "TZQ_CPV"]:
 
 if __name__ == "__main__":
     from CMGRDF.utils import processorFromCommandLineArgs
-    maker = processorFromCommandLineArgs()                
+    maker = processorFromCommandLineArgs()
     plots=[Plot(networks[0]['variable'], networks[0]['variable'] , networks[0]['binning'], logy=True, yMin=0.1, legend="off") ]
     maker.book(all_data  , lumi, cuts_3l_ctWI_region  , plots, eras=eras[:1], withUncertainties=False)
 

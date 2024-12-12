@@ -1,5 +1,7 @@
 import os
 import ROOT
+import pathlib
+datadir = str(pathlib.Path(__file__).resolve().parent.parent / "data")
 
 from CMGRDF.init import Declare
 from CMGRDF.flow import Define
@@ -13,7 +15,7 @@ class FlipRateDefine( Define ):
                           onData=False, onDataDriven=True, **options)
         self.era=era
         self._init = False
-        self._fname = f"data/flip_rates.json"
+        self._fname = f"{datadir}/flip_rates.json"
         self._corrname = f"flipRate_{era}"
 
     def init( self ):
@@ -45,7 +47,7 @@ class FlipRateDefine( Define ):
                                                             
 
 class FakeRateDefine( Define ):
-    def __init__(self, era, nlep, doSyst, fname="data/fake_rates.json", corrname=None, **options):
+    def __init__(self, era, nlep, doSyst, fname=f"{datadir}/fake_rates.json", corrname=None, **options):
         super().__init__( f"fake_rate_weight_{nlep}l",
                           f"fake_rate_weight_{nlep}l_{'2016APV_2016' if '2016' in era else '2022_2022EE' if '2022' in era else era}(" + ",".join( [f" LepFO_conePt[{i}], LepFO_eta[{i}], LepFO_pdgId[{i}], LepFO_isTight[{i}] " for i in range(nlep)] ) + ")",
                         onData=False, onDataDriven=True, onMC=True,
