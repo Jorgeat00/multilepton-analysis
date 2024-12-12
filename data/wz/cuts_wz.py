@@ -5,7 +5,7 @@ from CMGRDF import Define, Cut
 def get_cuts_srwz( eras ):
     """ Signal region """
     cuts = [
-        Cut("dilep", "nLepFO >= 3"),
+        Cut("trilep", "nLepFO >= 3"),
         Cut("exactly3L", "nLepGood < 4"),
 
         # We have to define it here so the code doesn't collapse with events with less than 2 leptons
@@ -15,7 +15,7 @@ def get_cuts_srwz( eras ):
 
         # Now for the cuts
         Cut("filters", "Flag_goodVertices && Flag_eeBadScFilter && Flag_globalSuperTightHalo2016Filter && Flag_HBHENoiseFilter && Flag_HBHENoiseIsoFilter && Flag_EcalDeadCellTriggerPrimitiveFilter && Flag_BadPFMuonFilter"),
-        Cut("trigger", "Trigger_3l || HLT_Ele23_Ele12_CaloIdL_TrackIdL_IsoVL"),
+        Cut("trigger", "Trigger_3l"),
         Cut("allTight", "LepFO_isTight[ lepZ.first ] && LepFO_isTight[ lepZ.second ] && LepFO_isTight[ lepW ]"),
         Cut("lepPt", "(LepFO_conePt[ lepZ.first ] > 25 ) && (LepFO_conePt[ lepZ.second ] > 15 ) && (LepFO_conePt[ lepW ] > 25 )"),
         Cut("BRevent", "abs(LepFO_pdgId[0]) < 15 && abs(LepFO_pdgId[1]) < 15 && abs(LepFO_pdgId[2]) < 15"),

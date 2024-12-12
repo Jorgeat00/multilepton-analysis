@@ -34,20 +34,23 @@ def get_common_sequence( eras, doSyst = False ):
         common.append( JetVetoMapCut( "jetVetoMapCut", eras = [ era ] ) )
     
     # first we hardcode some variable to zero (as done in nanoaodtools, until these inputs are added to nano)
-    common.extend(
-        [ Define( f'CorrT1METJet_{var}', '0.0*CorrT1METJet_rawPt') for var in ['neEmEF', 'chEmEF'] ]  
+    common.append(
+        Define( f'CorrT1METJet_neEmEF', '0.0*CorrT1METJet_rawPt')  
+    )
+    common.append(
+        Define( f'CorrT1METJet_chEmEF', '0.0*CorrT1METJet_rawPt') 
     )
     
     # Then, data needs dummy variables to prevent the thing from crashing
     
-    common.append( 
-        Define(f"GenJet_{var}", "0*Jet_pt-99.", onMC = False) for var in [ 'pt', 'eta', 'phi', 'mass']
+    common.extend( 
+        [Define(f"GenJet_{var}", "0*Jet_pt-99.", onMC = False) for var in [ 'pt', 'eta', 'phi', 'mass']]
     )
-    common.append( 
-        Define( f"Jet_{var}", "0*Jet_pt -99.", onMC = False) for var in ['partonFlavour', 'genJetIdx']
+    common.extend( 
+        [Define( f"Jet_{var}", "0*Jet_pt -99.", onMC = False) for var in ['partonFlavour', 'genJetIdx']]
     )
 
-        
+       
     # Now for the MET
     met_run3 = "PuppiMET"
     jetalgo = "AK4PFPuppi"

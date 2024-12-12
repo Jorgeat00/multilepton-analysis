@@ -172,13 +172,12 @@ def get_cmgrdf_processes( eras, files, mcpath, datapath ):
             
             procName  = _file_metadata["procName"]
             color     = _file_metadata["color"]
-            norm      = _file_metadata["norm"]
             
             color_msg( f"Preparing process {procName}", color = "green", indentlevel = 0)
             
             
             # If the file is mc, call the make_mc_proc --> (read this function)
-            mc_samples = make_mc_proc( _file_metadata["files"], eras, _file_metadata["is_signal"], norm, mcpath ) 
+            mc_samples = make_mc_proc( _file_metadata["files"], eras, _file_metadata["is_signal"],  mcpath ) 
             
             proc = Process(
                 name = procName,
