@@ -48,12 +48,12 @@ class LeptonScaleFactorDefine( Define ):
 '''.replace( "<era>", self.era)) 
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '""'))
-            if self.doSyst:
+            if self.doSyst and withUncertainties:
                 for syst in ['_el', '_mu']:
                     src=rdf
                     rdf=rdf.Vary( self.name,
@@ -112,14 +112,14 @@ class ElectronRecoSFDefine( Define ):
 '''.replace( "<era>", self.era)) 
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:
             src=rdf
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"sf"'))
             src._from=rdf
-            if self.doSyst:
+            if self.doSyst and withUncertainties:
                 src=rdf
                 rdf=rdf.Vary( self.name,
                               self.expr.replace("<syst>", '""').replace(f"leptonSF_reco_{self.era}", f"leptonSF_reco_{self.era}_syst"),

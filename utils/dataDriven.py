@@ -35,7 +35,7 @@ class FlipRateDefine( Define ):
 }'''.replace( "<era>", self.era).replace( "<CORRID>", flipCorrector))
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:
@@ -174,14 +174,14 @@ class FakeRateDefine( Define ):
 
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:
             src=rdf
             rdf= rdf.Define(self.name, self.expr)
             rdf._from=src
-            if self.doSyst:
+            if self.doSyst and withUncertainties:
                 for lep in ['e', 'm'] :
                     src=rdf
                     rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_norm(').replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_TOP24012_FR{lep}_norm')
@@ -239,7 +239,7 @@ class FakeRateDefineFromJindrich( Define ):
 
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:

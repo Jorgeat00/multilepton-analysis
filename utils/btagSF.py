@@ -92,14 +92,14 @@ class BTagSFFixedWPDefine( Define ):
         
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:
             src = rdf
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"central"').replace("<syst_flavor>", '""').replace("<era>", self.era))
             rdf._from = src
-            if self.doSyst:
+            if self.doSyst and withUncertainties:
                 
                 for flavor,systs in [ ('heavy', ['_correlated',"_uncorrelated"]), ( 'light', [ ""])]:
                     for syst in systs:

@@ -108,10 +108,10 @@ if __name__ == "__main__":
     from CMGRDF.utils import processorFromCommandLineArgs
     maker = processorFromCommandLineArgs()
     plots=[Plot(networks[0]['variable'], networks[0]['variable'] , networks[0]['binning'], logy=True, yMin=0.1, legend="off") ]
-    maker.book(all_data  , lumi, cuts_3l_ctWI_region  , plots, eras=eras[:1], withUncertainties=False)
+    maker.book(all_data  , lumi, cuts_3l_ctWI_region  , plots, eras=eras[:1])
 
     plots=[Plot(networks[1]['variable'], networks[1]['variable'] , networks[1]['binning'], logy=True, yMin=0.1, legend="off") ]
-    maker.book(all_data  , lumi, cuts_3l_ctZI_region  , plots, eras=eras[:1], withUncertainties=False)
+    maker.book(all_data  , lumi, cuts_3l_ctZI_region  , plots, eras=eras[:1])
 
     results=maker.runPlots(mergeEras=True)
     PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, "plots_nov20/{flow}",  maxRatioRange=(0.5,1.5), showRatio=True)
