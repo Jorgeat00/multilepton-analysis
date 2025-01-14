@@ -21,7 +21,7 @@ ROOT::RVec<bool> isLoose_wz(
     auto mask_loose = 
     ( conept > 10 ) &
     ( sip3d < 8 ) &
-    ( dxy < 0.05 & dz < 0.1) & 
+    ( abs(dxy) < 0.05 & abs(dz) < 0.1) & 
     ( miniPFRelIso_all < 0.4) &
     // Specific for lepton flavours
     (
