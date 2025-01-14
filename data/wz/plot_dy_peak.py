@@ -1,5 +1,5 @@
 """
-Script to generate b tagging, c tagging and light tagging maps in WZ analysis
+Script to generate validate lepton corrections
 """
 
 import ROOT
@@ -8,241 +8,111 @@ import sys, os
 sys.path.append( "/nfs/fanae/user/cvico/WorkSpace/wz-run3/multilepton-analysis" )
 
 from data.btagWPs import _btagWPs
-# CMGRDF SPECIFIC LIBRARIES
 from CMGRDF import Define, Cut
 from CMGRDF import Processor, Flow, AddWeight
 from CMGRDF.plots import Plot, PlotSetPrinter
 from CMGRDF import MCSample, Process
 
+from run_wz_run3 import get_lumi_eras
 
 def add_parsing_options():
     """ This is a custom parser that allows for passing options to the code """
     parser = argparse.ArgumentParser()
     parser.add_argument('--year', dest = "year", default = "2022PostEE", help = "Select year to analyse.")
+    parser.add_argument('--doMuon', dest = "doMuon", default = False, action = "store_true",  help = "Do muon or electron peak.")
     parser.add_argument('--outfolder', dest = "outfolder", default = "plots_wz", help = "Path where to store your plots.")
     parser.add_argument('--ncores', dest = "ncores", default = 12, type = int, help = "Number of threads to be used for running.")
     return parser.parse_args()
-
-def get_lumi_eras( year ):
-    """ Return dictionary with inputs for eras and lumi norm """
-    eras = []
-    lumi = {}
-    
-    if year in ["2022PreEE", "all"] :
-        eras.extend(["2022"])
-        lumi["2022"] = 8.0
-    if year in ["2022PostEE", "all"]:
-        eras.extend(["2022EE"])
-        lumi["2022EE"] = 26.7
-    if year in ["2023", "all"]:
-        eras.extend(["2023"])
-        lumi["2023"] = 17.8
-        
-    return eras, lumi
 
 if __name__ == "__main__":
     # Load the parsed arguments
     opts = add_parsing_options()
     year = opts.year 
     outfolder = opts.outfolder
+    doMuon = opts.doMuon
     ncores = opts.ncores
 
+    ROOT.EnableImplicitMT( ncores )
     eras, lumi = get_lumi_eras( year )
 
     ROOT.gInterpreter.Declare( open( "functions.cc").read() )
     ROOT.gInterpreter.Declare( open( "functions_wz.cc").read() )
 
-    datapath = "/lustrefs/hdd_pool_dir/nanoAODv12/geq1l_2022Run3/mvaTTHSF_run3/TnP_ntuples/Electron/"
-    mcpath = "/lustrefs/hdd_pool_dir/nanoAODv12/geq1l_2022Run3/mvaTTHSF_run3/TnP_ntuples/Electron/"
+    # Get the list of datasets
+    mcpath = "/lustrefs/hdd_pool_dir/nanoAODv12/wz-run3/trees_v5/skim_less3l/mc/"
+    datapath = "/lustrefs/hdd_pool_dir/nanoAODv12/wz-run3/trees_v5/*/data/"
+
 
     list_of_processes = [
-        { "procName" : "DY", "files" : [ ("MC/DYJetsToLL/DYJetsToLL_M_50_Chunk1", 6345.99) ], "is_data" : False, "is_signal" : True,  "color" : ROOT.TColor.GetColor(255,169,14) },
-        { "procName" : "EGamma", "files" : [ ("allData/EGamma", "2023", "C") ], "is_data" : True },
-        { "procName" : "MuonEG", "files" : [ ("allData/MuonEG", "2023", "C") ], "is_data" : True },
+        # Data
+        #  Process Name                                 Files to include   Era    Subera         is data?
+
+        # 2022 (PreEE)
+        { "procName" : "DoubleMuon_Run2022C", "files" : [ ("DoubleMuon_Run2022C", "2022", "C") ],   "is_data" : True  },
+        { "procName" : "SingleMuon_Run2022C", "files" : [ ("SingleMuon_Run2022C", "2022", "C") ],   "is_data" : True  },
+        { "procName" : "EGamma_Run2022C", "files" : [ ("EGamma_Run2022C", "2022", "C") ], "is_data" : True  },
+        { "procName" : "EGamma_Run2022D", "files" : [ ("EGamma_Run2022D", "2022", "D") ], "is_data" : True  },
+        { "procName" : "Muon_Run2022C",   "files" : [ ("Muon_Run2022C", "2022", "C") ],   "is_data" : True  },
+        { "procName" : "Muon_Run2022D",   "files" : [ ("Muon_Run2022D", "2022", "D") ],   "is_data" : True  },
+        { "procName" : "MuonEG_Run2022C", "files" : [ ("MuonEG_Run2022C", "2022", "C") ], "is_data" : True  },
+        { "procName" : "MuonEG_Run2022D", "files" : [ ("MuonEG_Run2022D", "2022", "D") ], "is_data" : True  },
+
+        # 2022 (PostEE)
+        { "procName" : "EGamma_Run2022E", "files" : [ ("EGamma_Run2022E", "2022EE", "E") ], "is_data" : True  },
+        { "procName" : "EGamma_Run2022F", "files" : [ ("EGamma_Run2022F", "2022EE", "F") ], "is_data" : True  },
+        { "procName" : "EGamma_Run2022G", "files" : [ ("EGamma_Run2022G", "2022EE", "G") ], "is_data" : True  },
+        { "procName" : "MuonEG_Run2022E", "files" : [ ("MuonEG_Run2022E", "2022EE", "E") ], "is_data" : True  },
+        { "procName" : "MuonEG_Run2022F", "files" : [ ("MuonEG_Run2022F", "2022EE", "F") ], "is_data" : True  },
+        { "procName" : "MuonEG_Run2022G", "files" : [ ("MuonEG_Run2022G", "2022EE", "G") ], "is_data" : True  },
+        { "procName" : "Muon_Run2022E", "files" : [ ("Muon_Run2022E", "2022EE", "E") ], "is_data" : True  },
+        { "procName" : "Muon_Run2022F", "files" : [ ("Muon_Run2022F", "2022EE", "F") ], "is_data" : True  },
+        { "procName" : "Muon_Run2022G", "files" : [ ("Muon_Run2022G", "2022EE", "G") ], "is_data" : True  },
+
+        {   
+            "procName" : "DY", 
+            "files" : [
+                ("DYto2L_2Jets_MLL_50", 6345.99),
+                ("DYto2L_2Jets_MLL_10to50", 19982.5),
+            ], 
+            "is_data" : False, "is_signal" : True,  "color" : ROOT.TColor.GetColor(113,117,129)
+        }
     ]
 
-    
     import utils.datasets_utilities as ds_utils
     processes = ds_utils.get_cmgrdf_processes( eras, list_of_processes, mcpath, datapath )
-
-    import data.wz.collections_wz as wz_colls # Lepton, Jet and b tag collections
-    evaluate_function = lambda func, *args : f"{func}({','.join(*args)})"
-    from CMGRDF.collectionUtils import DefineSkimmedCollection, DefineP4
-
-    sequence = [         
-        #wz_colls.get_common_sequence( eras, doSyst = False ),
-        Define("mvaelwp", "0.9"),
-        Define("mvamuwp", "0.64"),
-        
-        [Define( "bTagCut_loose" , "%f"%_btagWPs[f"DeepFlav_UL{era}_L"][1], eras=[era]) for era in eras],
-        [Define( "bTagCut_medium", "%f"%_btagWPs[f"DeepFlav_UL{era}_M"][1], eras=[era]) for era in eras],
-        [Define( "bTagCut_tight" , "%f"%_btagWPs[f"DeepFlav_UL{era}_T"][1], eras=[era]) for era in eras],  
-
-        Define(
-            "LepGood_conePt", 
-            evaluate_function( 
-                "conept_run3", # branch name
-                ["LepGood_pdgId", "LepGood_mvaTTH_run3", "LepGood_jetRelIso", "LepGood_pt", "mvaelwp", "mvamuwp"] # inputs
-            )
-        ),
-        
-        # Iso cuts for electrons and muons        
-        Define(
-            "LepGood_ttH_idEmu_cuts_E3", 
-            evaluate_function(
-                "ttH_idEmu_cuts_E3",
-                ["LepGood_pdgId", "LepGood_hoe", "LepGood_eta", "LepGood_deltaEtaSC", "LepGood_eInvMinusPInv", "LepGood_sieie"]       
-            ), 
-            eras = eras
-        ),
-
-        # Loose definition
-        Define(
-            "LepGood_isLoose", 
-            evaluate_function(
-                "isLoose_wz",    
-                [
-                    "LepGood_conePt", 
-                    "LepGood_eta+LepGood_deltaEtaSC", 
-                    "LepGood_sip3d",  
-                    "LepGood_dxy", 
-                    "LepGood_dz", 
-                    "LepGood_miniPFRelIso_all", 
-                    "LepGood_pdgId", 
-                    "LepGood_lostHits", 
-                    "LepGood_mediumId", 
-                    "LepGood_isGlobal", 
-                    "LepGood_isPFcand", 
-                    "LepGood_isTracker"
-                ]
-            ),
-            eras = eras
-        ),
-        
-        # Fakeable definition
-        Define(
-            "LepGood_isFO", 
-            evaluate_function(
-                "isFO_wz",    
-                [
-                    "LepGood_isLoose", 
-                    "LepGood_conePt", 
-                    "LepGood_jetBTagDeepFlav", 
-                    "LepGood_pdgId", 
-                    "LepGood_ttH_idEmu_cuts_E3", 
-                    "LepGood_mvaTTH_run3", 
-                    "LepGood_pt", 
-                    "LepGood_jetRelIso", 
-                    "bTagCut_loose", 
-                    "bTagCut_medium", 
-                    "LepGood_lostHits", 
-                    "LepGood_convVeto", 
-                    "mvaelwp", 
-                    "mvamuwp"
-                ]
-            ),
-            eras = eras
-        ),
-        
-        # Tight definition
-        Define(
-            "LepGood_isTight", 
-            evaluate_function(
-                "isTight_wz",    
-                [
-                    "LepGood_isFO",
-                    "LepGood_pdgId",
-                    "LepGood_mvaTTH_run3",
-                    "mvaelwp",
-                    "mvamuwp",
-                    "LepGood_jetBTagDeepFlav",
-                    "bTagCut_medium"
-                ]
-            ),
-            eras = eras
-        ),    
-        
-        # Now define the collections
-        
-        # Loose
-        DefineSkimmedCollection(
-            "LepLoose", 
-            "LepGood", 
-            mask="LepGood_isLoose", 
-            members = ( 'conePt',  'eta', 'phi','jetIdx', 'pdgId', 'convVeto', 'charge', 'lostHits', 'tightCharge', 'pt', 'mass', 'jetRelIso'), 
-            optMembers=['genPartFlav', 'genPartIdx']
-        ),
-        
-        # Fakeable
-        DefineSkimmedCollection(
-            "LepFO", 
-            "LepGood", 
-            mask="LepGood_isFO", 
-            members=( 'conePt',  'eta', 'phi','jetIdx', 'pdgId', 'convVeto', 'isTight','charge', 'lostHits', 'tightCharge', 'pt', 'mass', 'jetRelIso'), 
-            optMembers=['genPartFlav', 'genPartIdx']
-        ),
-        
-        # Tight
-        DefineSkimmedCollection(
-            "LepTight", 
-            "LepGood", 
-            mask="LepGood_isTight", 
-            members=( 'conePt',  'eta', 'phi','jetIdx', 'pdgId', 'convVeto', 'charge', 'lostHits', 'tightCharge', 'pt', 'mass', 'jetRelIso'), 
-            optMembers=['genPartFlav', 'genPartIdx']
-        ),
-        
-        # Define 4 momentum
-        DefineP4("LepLoose"),
-        DefineP4("LepFO"),
-        DefineP4("LepTight"),
-
-        # Tag Z1 and Z2
-        Define("SFOS_loose","pairsSFOS(LepLoose_pdgId)"),
-        Define("SFOS","pairsSFOS(LepFO_pdgId)"),
-        Define("lepZ", "bestPairByMass(SFOS, LepFO_p4, 91.16)"),
-        Define("lepW", "getUntagLep_WZ(LepFO_pdgId, lepZ.first, lepZ.second, 0)"),
-            
-
-        #wz_colls.get_jet_sequence( eras, doSyst = False ),
-        Cut("filters", "Flag_goodVertices && Flag_globalSuperTightHalo2016Filter && Flag_HBHENoiseFilter && Flag_HBHENoiseIsoFilter && Flag_EcalDeadCellTriggerPrimitiveFilter && Flag_BadPFMuonDzFilter && Flag_BadPFMuonFilter && Flag_ecalBadCalibFilter"),
-        Cut("dilep", "nLepFO >= 2"),
-        Cut("dilep_exactly", "nLepGood < 3"),
-        Cut("dielec", "abs(LepFO_pdgId[0]) == 11 && abs(LepFO_pdgId[1]) == 11"),
-        Cut("alltight", "LepFO_isTight[0] && LepFO_isTight[1] "),
-        Cut("lep_pt", "LepFO_pt[0] > 25 && LepFO_pt[1] > 20 "),
-        Define( "mll", "(LepFO_p4[0]+LepFO_p4[1]).M()"),
-        Cut("mZ", "abs(mll-91.16) < 15"),
-        Cut("OS", "(LepFO_pdgId[0]*LepFO_pdgId[1]) < 0"),
-
-    ]
     
-    from utils.leptonScaleFactors  import ElectronRecoSFDefine, LeptonScaleFactorDefine
-    # Add corrections
-    for era in eras:
-        sequence.extend([
-                # ID SF (electrons and muons)
-                LeptonScaleFactorDefine( 
-                    nlep =  2, 
-                    doSyst = True, 
-                    eras = [ era ], 
-                    variationName = "CMS_SMP24005"
-                ),
-                
-                # Reco SF (electrons)
-                #ElectronRecoSFDefine( 
-                #    nlep = 3, 
-                #    doSyst = True, 
-                #    eras = [ era ], 
-                #    variationName = "CMS_SMP24005_el"
-                #),
-                
-                # Trigger SFs
-                Define( "triggerSF_3l", "1" )
-            ],
-        )
-        
-    sequence += [AddWeight("Weight", "leptonSF_weight_2l", onData=False)]
+    # Main sequence    
+    import data.wz.collections_wz as wz_colls # Lepton, Jet and b tag collections
+    import data.wz.corrections_wz as wz_corrs
+    
+    """
+    1. Define the sequence of collections and corrections to be loaded
+    """
+    sequence = []; weights = [] # these lists are updated in each of the methods below.
+    wz_colls.get_common_sequence( eras, sequence, doSyst = False ) 
+    wz_corrs.apply_jet_veto( eras, sequence, doSyst = True) 
+    wz_corrs.correct_jets( eras, sequence, doSyst = True ) 
+    
+    # Leptons
+    wz_colls.get_lepton_sequence( eras, sequence, doSyst = False )
+    wz_corrs.correct_leptons( eras = eras, seq = sequence, weights = weights, doSyst = True, nlep = 2)
+    
+    # Jets and b tags
+    wz_colls.get_jet_sequence( eras, sequence, doSyst = False )
+    #sequence.extend( wz_corrs.correct_btags( eras, sequence, weights, doSyst = run_unc ) )
 
+    # Add the weights as a string
+    sequence += [ AddWeight("Weight", "*".join( weights ), onData = False)]
+
+    import data.wz.cuts_wz as wz_cuts 
+    sequence.extend( wz_cuts.get_cuts_dy( eras ) )
+
+    if doMuon:
+        sequence.append( Cut("flav_ee", "abs(LepFO_pdgId[0]) == 13 && abs(LepFO_pdgId[1]) == 13") )
+    else:
+        sequence.append( Cut("flav_ee", "abs(LepFO_pdgId[0]) == 11 && abs(LepFO_pdgId[1]) == 11") )
+        
+    
     flow = Flow('selection', sequence)
 
     plots = [
@@ -264,13 +134,12 @@ if __name__ == "__main__":
     
     results=maker.runPlots()
 
-
     PlotSetPrinter(
         topRightText="%(lumi).1f fb^{-1} (13.6 TeV)",
         showErrors=True
     ).printSet(
         results, 
-        f"data/wz/dy_val_plots/{year}/",
+        f"data/wz/dy_val_plots/{year}/{'muon' if doMuon else 'electron'}",
         maxRatioRange=(0.5, 1.5),
         showRatio=True
     )

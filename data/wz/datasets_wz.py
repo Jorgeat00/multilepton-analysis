@@ -4,8 +4,8 @@ import ROOT
 Define the list of processes to be included in the analysis, as well as the paths to where the samples are stored.
 """
 
-mcpath = "/lustrefs/hdd_pool_dir/nanoAODv12/wz-run3/trees_v5/mc"
-datapath = "/lustrefs/hdd_pool_dir/nanoAODv12/wz-run3/trees_v5/data"
+mcpath = "/lustrefs/hdd_pool_dir/nanoAODv12/wz-run3/trees_v5/skim_gteq3l/mc"
+datapath = "/lustrefs/hdd_pool_dir/nanoAODv12/wz-run3/trees_v5/skim_gteq3l/data"
 
 list_of_processes = [
         
@@ -58,7 +58,7 @@ list_of_processes = [
                 ("ZZto2L2Nu", 1.19),
                 ("WWto2L2Nu", 12.98)
             ], 
-            "is_data" : False, "is_signal" : False,  "color" : ROOT.TColor.GetColor(131,45,182) 
+            "is_data" : False, "is_signal" : False,  "color" : ROOT.TColor.GetColor(113,117,129) 
         },
         
         # ZZ

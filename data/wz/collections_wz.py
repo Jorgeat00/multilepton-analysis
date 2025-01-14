@@ -1,12 +1,11 @@
 """ Define the basic collections used in the WZ analysis """
 from CMGRDF import Define
-from CMGRDF.collectionUtils import DefineSkimmedCollection, DefineP4
+from CMGRDF.collectionUtils import DefineSkimmedCollection, DefineP4, DefineMinMass
 from CMGRDF.cms.eras import run2eras, run3eras, suberas_perera
 
 from data.btagWPs import _btagWPs
-from utils.leptonScaleFactors  import ElectronRecoSFDefine, LeptonScaleFactorDefine
 from utils.btagSF              import btagsf_sequences
-from CMGRDF.cms.jmeUncertainties import JMEUncertaintiesDefine, JetVetoMapCut, JetPuIDSF
+
 
 # Used to write the string of a function to be evaluated at runtime
 # example: evaluate_function("my_function", ["input_1", "input_2"]) --> returns --> my_function(input_1, input_2)
@@ -15,132 +14,19 @@ from CMGRDF.cms.jmeUncertainties import JMEUncertaintiesDefine, JetVetoMapCut, J
 # helps with the readibility of the code for functions with many arguments...
 evaluate_function = lambda func, *args : f"{func}({','.join(*args)})"
 
-def get_common_sequence( eras, doSyst = False ):
+def get_common_sequence( eras, seq, doSyst = False ):
     """ Common definitions to be used for different cases """
     common = [
-        
         Define("mvaelwp", "0.9"),
         Define("mvamuwp", "0.64"),
-        
         [Define( "bTagCut_loose" , "%f"%_btagWPs[f"DeepFlav_UL{era}_L"][1], eras=[era]) for era in eras],
         [Define( "bTagCut_medium", "%f"%_btagWPs[f"DeepFlav_UL{era}_M"][1], eras=[era]) for era in eras],
         [Define( "bTagCut_tight" , "%f"%_btagWPs[f"DeepFlav_UL{era}_T"][1], eras=[era]) for era in eras]  
     ]
     
-    # Do all the JME corrections before anything else
+    seq.extend( common )
     
-    # First apply the jet veto map cut
-    for era in eras:
-        common.append( JetVetoMapCut( "jetVetoMapCut", eras = [ era ] ) )
-    
-    # first we hardcode some variable to zero (as done in nanoaodtools, until these inputs are added to nano)
-    common.append(
-        Define( f'CorrT1METJet_neEmEF', '0.0*CorrT1METJet_rawPt')  
-    )
-    common.append(
-        Define( f'CorrT1METJet_chEmEF', '0.0*CorrT1METJet_rawPt') 
-    )
-    
-    # Then, data needs dummy variables to prevent the thing from crashing
-    
-    common.extend( 
-        [Define(f"GenJet_{var}", "0*Jet_pt-99.", onMC = False) for var in [ 'pt', 'eta', 'phi', 'mass']]
-    )
-    common.extend( 
-        [Define( f"Jet_{var}", "0*Jet_pt -99.", onMC = False) for var in ['partonFlavour', 'genJetIdx']]
-    )
-
-       
-    # Now for the MET
-    met_run3 = "PuppiMET"
-    jetalgo = "AK4PFPuppi"
-    
-    common.append(  
-        Define(
-            f"{met_run3}_MetUnclustEnUpDeltaX", 
-            f"{met_run3}_ptUnclusteredUp*TMath::Cos({met_run3}_phiUnclusteredUp)-{met_run3}_pt*TMath::Cos({met_run3}_phi)", 
-            eras = eras
-        ) 
-    )
-    common.append( 
-        Define(
-            f"{met_run3}_MetUnclustEnUpDeltaY", 
-            f"{met_run3}_ptUnclusteredUp*TMath::Sin({met_run3}_phiUnclusteredUp)-{met_run3}_pt*TMath::Sin({met_run3}_phi)", 
-            eras = eras
-        ) 
-    )
-    
-    uncSources = ["Total"]
-
-    for era in eras:
-        for subera in suberas_perera[era]:
-            # adding a sequence per era,subera for data. first met and then jets
-            
-            # ---- Data
-            common.append(
-                JMEUncertaintiesDefine(
-                    doMET = True, 
-                    jetAlgo = jetalgo , 
-                    suffix="data_%s_%s"%(era,subera), 
-                    eras = [ era ], 
-                    suberas = [ subera ], 
-                    onMC=False, 
-                    onData=True, 
-                    onDataDriven=True, 
-                    metcollection = met_run3
-                )
-            )
-            
-            common.append(
-                JMEUncertaintiesDefine(
-                    doMET = False, 
-                    jetAlgo = jetalgo, 
-                    suffix = "data_jets_%s_%s"%(era,subera), 
-                    eras = [ era ], 
-                    suberas = [ subera ], 
-                    onMC = False, 
-                    onData = True, 
-                    onDataDriven = True, 
-                    metcollection = met_run3
-                    )
-            )
-            
-        # ---- MC
-        common.append( 
-            JMEUncertaintiesDefine(
-                doMET = True ,
-                jetAlgo = jetalgo,
-                suffix = "mc_%s"%era, 
-                doSyst = True, 
-                onMC = True, 
-                onData = False, 
-                onDataDriven = False, 
-                eras = [ era ], 
-                metcollection = met_run3, 
-                splitJER = True, 
-                uncSources = uncSources
-                )
-        )
-        
-        common.append( 
-            JMEUncertaintiesDefine(
-                doMET = False, 
-                jetAlgo = jetalgo,
-                suffix = "mc_jets_%s"%era, 
-                doSyst = True, 
-                onMC = True, 
-                onData = False, 
-                onDataDriven = False, 
-                eras = [ era ], 
-                metcollection = met_run3, 
-                splitJER = True, 
-                uncSources = uncSources
-                )
-        )
-    
-    return common
-
-def get_lepton_sequence( eras, doSyst = False ):
+def get_lepton_sequence( eras, seq, doSyst = False ):
     """ Lepton related definitions """
     
     lepton_collections = [
@@ -277,39 +163,17 @@ def get_lepton_sequence( eras, doSyst = False ):
 
         # Tag Z1 and Z2
         Define("SFOS_loose","pairsSFOS(LepLoose_pdgId)"),
-        Define("SFOS","pairsSFOS(LepFO_pdgId)"),
-        Define("lepZ", "bestPairByMass(SFOS, LepFO_p4, 91.16)"),
+        Define("SFOS_fo","pairsSFOS(LepFO_pdgId)"),
+        Define("lepZ", "bestPairByMass(SFOS_fo, LepFO_p4, 91.16)"),
         Define("lepW", "getUntagLep_WZ(LepFO_pdgId, lepZ.first, lepZ.second, 0)"),
-               
+        
+        Define("minMllSFOS","minPairMass(SFOS_loose, LepLoose_p4)"),
+        Define("minMllSFOS_FO","minPairMass(SFOS_fo, LepFO_p4)"),
     ]
     
-    # Add corrections
-    for era in eras:
-        lepton_collections.extend([
-                # ID SF (electrons and muons)
-                LeptonScaleFactorDefine( 
-                    nlep =  3, 
-                    doSyst = doSyst, 
-                    eras = [ era ], 
-                    variationName = "CMS_SMP24005"
-                ),
-                
-                # Reco SF (electrons)
-                ElectronRecoSFDefine( 
-                    nlep = 3, 
-                    doSyst = doSyst, 
-                    eras = [ era ], 
-                    variationName = "CMS_SMP24005_el"
-                ),
-                
-                # Trigger SFs
-                Define( "triggerSF_3l", "1" )
-            ]
-        )
+    seq.extend( lepton_collections )
         
-    return lepton_collections
-    
-def get_jet_sequence( eras, doSyst = False ):
+def get_jet_sequence( eras, seq, doSyst = False ):
     """ Jet and b tag related definitions """
 
     jet_collections = [
@@ -342,7 +206,6 @@ def get_jet_sequence( eras, doSyst = False ):
             "Sum( ( (SelJet_pt > 25) & (SelJet_btagDeepFlavB > bTagCut_tight) ) > 0)"
         ),
           
-        #btagsf_sequences
     ]
     
-    return jet_collections
+    seq.extend( jet_collections )

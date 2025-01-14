@@ -23,13 +23,15 @@ def get_lumi_eras( year ):
     """ Return dictionary with inputs for eras and lumi norm """
     eras = []
     lumi = {}
-    
     if year in ["2022PreEE", "all"] :
         eras.extend(["2022"])
         lumi["2022"] = 8.0
     if year in ["2022PostEE", "all"]:
         eras.extend(["2022EE"])
         lumi["2022EE"] = 26.7
+    #if year in ["2023", "all"]:
+    #    eras.extend(["2023"])
+    #    lumi["2023"] = 17.8
         
     return eras, lumi
 
@@ -45,7 +47,6 @@ if __name__ == "__main__":
     eras, lumi = get_lumi_eras( year )
 
     weights = ["puWeight", "leptonSF_weight_3l", "leptonSFreco_weight_3l"]
-
     ROOT.EnableImplicitMT( ncores )
 
     # Load the .cc functions.
@@ -53,48 +54,42 @@ if __name__ == "__main__":
     ROOT.gInterpreter.Declare( open("functions_wz.cc").read() )
     
     # Get the list of datasets
-    from data.wz.datasets_wz import list_of_processes, mcpath, datapath, color_msg # Datasets
+    from data.wz.datasets_wz import list_of_processes, mcpath, datapath # Datasets
     import utils.datasets_utilities as ds_utils
     processes = ds_utils.get_cmgrdf_processes( eras, list_of_processes, mcpath, datapath )
     
     # Main sequence    
-    sequence = []
-
-    # Get the collection sequences (and add uncertainties if needed)
     import data.wz.collections_wz as wz_colls # Lepton, Jet and b tag collections
+    import data.wz.corrections_wz as wz_corrs
+    """
+    1. Define the sequence of collections and corrections to be loaded
+    """
+    sequence = []
     sequence.extend( wz_colls.get_common_sequence( eras, doSyst = run_unc ) )
-    sequence.extend( wz_colls.get_lepton_sequence( eras, doSyst = run_unc ) )
-    sequence.extend( wz_colls.get_jet_sequence( eras, doSyst = run_unc ) )
-
-    # Add normalization uncertainties to each process
-    if run_unc:
-        import data.wz.uncs_wz as wz_uncs
-        common, procnorms = wz_uncs.get_norm_uncertainties( eras )
-        
-        for proc in processes:
-            name = proc.name
-            
-            proc.normUncertainties += common
-            if name not in procnorms:
-                color_msg( f"ERROR: Process {name} has no norm uncertainties defined. You must at least define an empty list in the dictionaries.")
-                sys.exit( 0 )
-            
-            proc.normUncertainties += procnorms[proc]
-            
-                
+    sequence.extend( wz_corrs.apply_jet_veto( eras, doSyst = True) )
+    sequence.extend( wz_corrs.correct_jets( eras, doSyst = True ) )
     
-    # Define the cut sequences
-    import data.wz.cuts_wz as wz_cuts # Lepton, Jet and bTag collections
+    # Leptons
+    sequence.extend( wz_colls.get_lepton_sequence( eras, doSyst = run_unc ) )
+    sequence.extend( wz_corrs.correct_leptons( eras = eras, doSyst = True, nlep = 3)) 
+    
+    # Jets and b tags
+    sequence.extend( wz_colls.get_jet_sequence( eras, doSyst = run_unc ) )
+    #sequence.extend( wz_corrs.correct_btags( eras, doSyst = run_unc ) )
+
+    """
+    2. Define the sequence of cuts to define the selection
+    """
+    import data.wz.cuts_wz as wz_cuts 
     sequence.extend( wz_cuts.get_cuts_srwz( eras ) )
 
-    # Now add additional event weight
-    sequence.extend(
-        [ AddWeight("Weight", "*".join( weights ), onData=False) ]
-    )
+    
+    """
+    3. Book the processor: load plots, weight histograms and launch run.
+    """
+    sequence.append( AddWeight("Weight", "*".join( weights ), onData=False) )
 
-    # Load plots
     from data.wz.plots_wz import plots_wz
-
     flow_srwz = Flow("srwz", sequence)
 
     maker = Processor()
