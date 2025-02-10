@@ -7,15 +7,16 @@ def get_cuts_srwz( eras ):
         Cut("trilep", "nLepFO >= 3"),
         Cut("exactly3L", "nLepGood < 4"),
 
-        # We have to define it here so the code doesn't collapse with events with less than 2 leptons
+        ## We have to define it here so the code doesn't collapse with events with less than 2 leptons
         Define("mZ1", "(LepFO_p4[lepZ.first]+LepFO_p4[lepZ.second]).M()"),
         Define("m3Ll", "(LepFO_p4[lepZ.first]+LepFO_p4[lepZ.second]+LepFO_p4[lepW]).M()"),
+        Define("minMllSFOS","minPairMass(SFOS_loose, LepLoose_p4)"),
 
-        # Now for the cuts
+        ## Now for the cuts
         Cut("filters", "Flag_goodVertices && Flag_eeBadScFilter && Flag_globalSuperTightHalo2016Filter && Flag_HBHENoiseFilter && Flag_HBHENoiseIsoFilter && Flag_EcalDeadCellTriggerPrimitiveFilter && Flag_BadPFMuonFilter"),
         Cut("trigger", "Trigger_3l"),
         Cut("allTight", "LepFO_isTight[ lepZ.first ] && LepFO_isTight[ lepZ.second ] && LepFO_isTight[ lepW ]"),
-        Cut("lepPt", "(LepFO_conePt[ lepZ.first ] > 25 ) && (LepFO_conePt[ lepZ.second ] > 15 ) && (LepFO_conePt[ lepW ] > 25 )"),
+        Cut("lepPt", "(LepFO_conePt[ lepZ.first ] >= 25 ) && (LepFO_conePt[ lepZ.second ] >= 15 ) && (LepFO_conePt[ lepW ] >= 25 )"),
         Cut("BRevent", "abs(LepFO_pdgId[0]) < 15 && abs(LepFO_pdgId[1]) < 15 && abs(LepFO_pdgId[2]) < 15"),
         Cut("nOSSF", "SFOS.size() >= 1"),
         Cut("m3l", "m3Ll >= 100"),

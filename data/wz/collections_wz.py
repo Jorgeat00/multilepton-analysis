@@ -163,12 +163,11 @@ def get_lepton_sequence( eras, seq, doSyst = False ):
 
         # Tag Z1 and Z2
         Define("SFOS_loose","pairsSFOS(LepLoose_pdgId)"),
-        Define("SFOS_fo","pairsSFOS(LepFO_pdgId)"),
-        Define("lepZ", "bestPairByMass(SFOS_fo, LepFO_p4, 91.16)"),
+        Define("SFOS","pairsSFOS(LepFO_pdgId)"),
+        Define("lepZ", "bestPairByMass(SFOS, LepFO_p4, 91.16)"),
         Define("lepW", "getUntagLep_WZ(LepFO_pdgId, lepZ.first, lepZ.second, 0)"),
         
-        Define("minMllSFOS","minPairMass(SFOS_loose, LepLoose_p4)"),
-        Define("minMllSFOS_FO","minPairMass(SFOS_fo, LepFO_p4)"),
+        Define("minMllSFOS_FO","minPairMass(SFOS, LepFO_p4)"),
     ]
     
     seq.extend( lepton_collections )

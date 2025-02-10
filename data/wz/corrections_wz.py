@@ -7,14 +7,11 @@ from utils.btagSF              import BTagSFFixedWPDefineNonExtended
 
 def apply_jet_veto( eras, seq, doSyst ):
     """ Apply the Jet veto map cut """
-    seq = []
     for era in eras:
         seq.append( JetVetoMapCut( "jetVetoMapCut", eras = [ era ] ) )   
 
 def correct_jets( eras, seq, doSyst ):
     """ Apply jet energy and resolution corrections (JERC) """
-    # Do all the JME corrections before anything else
-    seq = []
     
     # first we hardcode some variable to zero (as done in nanoaodtools, until these inputs are added to nano)
     seq.append( Define( f'CorrT1METJet_neEmEF', '0.0*CorrT1METJet_rawPt') )

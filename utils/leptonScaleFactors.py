@@ -32,7 +32,7 @@ class LeptonScaleFactorDefine( Define ):
         if not hasattr(ROOT, f'leptonSF_{self.era}'): # we may load this several time, one for each nlep
             Declare('''float  leptonSF_<era>(const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         float sf=1.;
-        std::string channel_str = ( nlep == 2) ? "2lss" : "3l";
+        std::string channel_str = ( nlep == 2 ) ? "2lss" : "3l";
         for (int i=0; i<min(int(nlep),int(pdgIds.size())); ++i){
             sf*=<CORRID>->evaluate({TMath::Abs(etas[i]), TMath::Max(float(15.1),TMath::Min(float(119.),float(pts[i]))), syst, TMath::Abs(pdgIds[i]), channel_str});
         }
