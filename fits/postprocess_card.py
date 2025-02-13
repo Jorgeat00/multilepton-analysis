@@ -5,9 +5,17 @@ from copy import deepcopy
 import CombineHarvester.CombineTools.ch as ch 
 print("Warning, this script is very hardcoded, edit with extreme care")
 
+
+channels = ['ch1', 'ch2']
+
 if __name__=="__main__":
     cardname=sys.argv[1]
+    doperyear=sys.argv[2] if len(sys.argv) > 2 else False
 
+    if doperyear:
+        channels=["SR_3l_ctWI_2016APV_","SR_3l_ctWI_2016_","SR_3l_ctWI_2017_","SR_3l_ctWI_2018_","SR_3l_ctWI_2022EE_","SR_3l_ctWI_2022_","SR_3l_ctZI_2016APV_","SR_3l_ctZI_2016_","SR_3l_ctZI_2017_","SR_3l_ctZI_2018_","SR_3l_ctZI_2022EE_","SR_3l_ctZI_2022_"]
+    
+    
     cb = ch.CombineHarvester()
     cb.SetFlag('workspaces-use-clone', True)
     cb.SetFlag('import-parameter-err', False)
@@ -71,7 +79,7 @@ if __name__=="__main__":
         if "process" in lin and "TZQ" in lin:
             processes_list=lin.split()
             break
-    newline="tzq_nlo        lnN        "
+    newline="tzq_nlo        shape       "
     for proc in processes_list[1:]:
         print(proc)
         newline += ("1" if proc.startswith("TZQ") else "-") + "         "
@@ -81,7 +89,7 @@ if __name__=="__main__":
     outf.write("".join(newcard))
 
     tf=r.TFile.Open( cardname.replace(".dat", "_nlo.root"), "update" )
-    for channel in ['ch1', 'ch2']:
+    for channel in channels:
         for proc in [ 'TZQ_CPV_ctWI_1p0', 'TZQ_CPV_ctWI_1p0_ctZI_1p0', 'TZQ_CPV_ctWI_m1p0', 'TZQ_CPV_ctZI_1p0', 'TZQ_CPV_ctZI_m1p0' ]:
             procname=proc.replace("_CPV", "")
             nominal=tf.Get(f"{channel}/{procname}")
