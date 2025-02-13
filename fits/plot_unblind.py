@@ -2,8 +2,11 @@ import os
 import ROOT 
 import ROOT as r 
 import cmsstyle as CMS
+from array import array
+
 r.gROOT.SetBatch(True)
 import sys
+import uuid
 
 
 r.gStyle.SetErrorX(0)
@@ -41,6 +44,20 @@ CMS.SetEnergy("")
 CMS.ResetAdditionalInfo()
 CMS.SetLumi("140 fb^{-1} (13 TeV) + 35 fb^{-1} (13.6 TeV)",unit="")
 
+def transformHisto( histo ):
+    if histo.InheritsFrom("TH1"):
+        bins = [ histo.GetBinLowEdge(i+1) for i in range(histo.GetNbinsX())] + [ histo.GetBinLowEdge( histo.GetNbinsX() ) + histo.GetBinWidth( histo.GetNbinsX() )]
+        bins_trans  = [x-5 for x in bins]
+        histo_trans = ROOT.TH1F(histo.GetName() + "_trans", "", histo.GetNbinsX(), array('f', bins_trans))
+        for x in range(histo.GetNbinsX()):
+            histo_trans.SetBinContent( x+1, histo.GetBinContent(x+1))
+            histo_trans.SetBinError  ( x+1, histo.GetBinError(x+1))
+    else:
+        histo_trans = histo.Clone(histo.GetName() + "_trans" + uuid.uuid4().hex)
+        for i in range(histo_trans.GetN()):
+            histo_trans.SetPointX(i, histo.GetPointX(i)-5)
+    return histo_trans
+
 
 def get_stack_total_data_from( fil, fit, channel ):
     tf=r.TFile.Open( fil )
@@ -70,51 +87,33 @@ def get_stack_total_data_from( fil, fit, channel ):
     #data.SetDirectory(0)
     for x in stack: stack[x].SetDirectory(0)
     tf.Close()
-    return total, data, stack
-
-def get_hist_from( fil, fit, channel, proc ):
-    tf=r.TFile.Open( fil )
-    fit_shapes=tf.Get(f"shapes_{fit}/{channel}/{proc}").Clone( fit + channel + proc )
-    fit_shapes.SetDirectory(0)
-    tf.Close()
-    return fit_shapes
+    for x in stack: stack[x] = transformHisto(stack[x])
+    
+    return transformHisto(total), transformHisto(data), stack
 
 
 
 
 plots = {
     'ch1' : {
-        "rangex" : (0,10),
+        "rangex" : (-5,5),
         'rangey' : (0.,320),
-        'label' : "c_{tW}^{I} score"
+        'label' : "Discretized c_{tW}^{I} score"
     },
     'ch2' : {
-        "rangex" : (0,10),
+        "rangex" : (-5,5),
         'rangey' : (0.,600),
-        'label' : "c_{tZ}^{I} score"
+        'label' : "Discretized c_{tZ}^{I} score"
     },
 }
 
 
 for ch in plots:
     total, data, hist_dict=get_stack_total_data_from( fil_lin, fit, ch)
+    for k in range(total.GetNbinsX()):
+        print(total.GetBinContent(k+1), total.GetBinLowEdge(k+1))
     prefit, _, _=get_stack_total_data_from( fil_lin, 'prefit', ch)
     total_quad, _, _=get_stack_total_data_from( fil_quad, fit, ch)
-    
-
-    # plot without ratio
-    stack = ROOT.THStack("stack", "Stacked")
-    canv = CMS.cmsCanvas(f"canvas/{ch}",plots[ch]['rangex'][0],plots[ch]['rangex'][1],plots[ch]['rangey'][0],plots[ch]['rangey'][1], plots[ch]['label'],"Events",square=CMS.kSquare,extraSpace=0.01,iPos=iPos)
-    
-    leg = CMS.cmsLeg(0.175, 0.89 - 0.05 * 9, 0.44, 0.89, textSize=0.05)
-
-    # Put samples in a dict {sample: th1} and draw
-    CMS.cmsDrawStack(stack, leg, hist_dict, data=None)
-    
-
-    
-    canv.SaveAs( f"{ch}.png") 
-
 
     # plot with ratio
     dicanv = CMS.cmsDiCanvas(f"canvas_ratio_{ch}",plots[ch]['rangex'][0],plots[ch]['rangex'][1],plots[ch]['rangey'][0],plots[ch]['rangey'][1], 0.2,1.8, plots[ch]['label'],"Events","x/prefit", square=CMS.kSquare,extraSpace=0.1,iPos=iPos)
@@ -123,16 +122,13 @@ for ch in plots:
     leg = CMS.cmsLeg(0.175, 0.89 - 0.05 * 9, 0.44, 0.89, textSize=0.05)
     CMS.cmsDrawStack(stack2, leg, hist_dict, data=None)
 
-
-    
-
     CMS.cmsDraw(total, "e2same0", lcolor = 335, lwidth = 1, msize = 0, fcolor = ROOT.kBlack, fstyle = 3004,)
     data.SetMarkerStyle(ROOT.kFullCircle)
     data.Draw("P,same")
     for i in range(data.GetN()):
         data.SetPointEXhigh(i,0);
         data.SetPointEXlow(i,0);
-    print(data)
+
     leg.AddEntry( data, "Data", "PE")
     leg.Draw("same")
     
@@ -144,13 +140,16 @@ for ch in plots:
 
 
     div=data.Clone()
+
     for i in range(div.GetN()):
         x = div.GetX()[i]
-        den = denominator.GetBinContent( denominator.FindBin(i) )
+        den = denominator.GetBinContent( denominator.FindBin(x) )
+        #if den == 0: continue
         div.SetPoint(i, x, div.GetY()[i] / den )
         div.SetPointError( i, div.GetErrorXlow(i), div.GetErrorXhigh(i),
                            div.GetErrorYlow(i)/den if den > 0 else 0,
                            div.GetErrorYhigh(i)/den if den > 0 else 0)
+
     total_over_prefit = total.Clone( "total_over_prefit")
     total_quad_over_prefit = total_quad.Clone( "total_quad_over_prefit")
     total_over_prefit.Divide(denominator)

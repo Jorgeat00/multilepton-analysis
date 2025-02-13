@@ -20,8 +20,9 @@ def make_2d_graph( filein ) :
 
 
 
-
-gr_eq       =make_2d_graph( sys.argv[1] ) 
+print(sys.argv)
+gr_eq       =make_2d_graph( sys.argv[1] )
+xmin,xmax,ymin,ymax,zmax=sys.argv[3:8]
 toplot=[]
 limits=[(2.3, 1), (5.99,3)]
 
@@ -41,24 +42,35 @@ for  limit, s in limits:
     histo_cont.SetLineStyle( s ) 
     toplot.append( histo_cont ) 
 
-iPos = 0 
 CMS.SetEnergy("")
 CMS.ResetAdditionalInfo()
 CMS.SetLumi("140 fb^{-1} (13 TeV) + 35 fb^{-1} (13.6 TeV)",unit="")
 
-canv = CMS.cmsCanvas('', -5, 5, -15, 15, 'c_{tW}^{I}', 'c_{tZ}^{I}', square = CMS.kSquare, with_z_axis=True)
+canv = CMS.cmsCanvas('', float(xmin), float(xmax), float(ymin), float(ymax), 'c_{tW}^{I}', 'c_{tZ}^{I}', square = CMS.kSquare, with_z_axis=True, iPos=0,scaleLumi=0.65, yTitOffset=1.)
 canv.Draw()
 
 CMS.SetAlternative2DColor( histo )
-histo.Draw("colz,same") 
 
+histo.Draw("colz,same")
+histo.GetZaxis().SetRangeUser(0,float(zmax))
+histo.GetZaxis().SetTitle("-2#Delta NLL")
 for p in toplot:
     p.Draw("cont1,same")
+    p.SetLineColor(ROOT.kRed)
 
-leg=ROOT.TLegend( 0.15, 0.15, 0.35, 0.25)
+sm_gr = ROOT.TGraph(1)
+sm_gr.SetMarkerStyle(47)
+sm_gr.SetMarkerSize(2)
+sm_gr.SetPoint(0,0,0)
+sm_gr.Draw("P,same")
+canv.Update()
+canv.RedrawAxis()
+
+leg=ROOT.TLegend( 0.15, 0.15, 0.36, 0.28)
 leg.SetTextSize(0.04 )
 leg.AddEntry( toplot[0], "68% CL", "L")
 leg.AddEntry( toplot[1], "95% CL", "L")
+leg.AddEntry( sm_gr, "SM", "P")
 leg.SetFillColor(ROOT.kWhite)
 leg.Draw("same") 
     
