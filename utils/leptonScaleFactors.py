@@ -45,12 +45,12 @@ class LeptonScaleFactorDefine( Define ):
 '''.replace( "<era>", self.era)) 
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '""'))
-            if self.doSyst:
+            if self.doSyst and withUncertainties:
                 for syst in ['_el', '_mu']:
                     rdf=rdf.Vary( self.name,
                                   self.expr.replace("<syst>", '"%s"'%syst).replace(f"leptonSF_{self.era}", f"leptonSF_{self.era}_syst"),
@@ -107,12 +107,12 @@ class ElectronRecoSFDefine( Define ):
 '''.replace( "<era>", self.era)) 
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"sf"'))
-            if self.doSyst:
+            if self.doSyst and withUncertainties:
                 rdf=rdf.Vary( self.name,
                               self.expr.replace("<syst>", '""').replace(f"leptonSF_reco_{self.era}", f"leptonSF_reco_{self.era}_syst"),
                               variationTags=['up', 'down'], variationName=f"CMS_TOP24012_el")
@@ -127,4 +127,4 @@ class ElectronRecoSFDefine( Define ):
 leptonSFsequences       = [ LeptonScaleFactorDefine(nlep, True, eras=[era]) for era in  run2eras+run3eras for nlep in [2,3]]
 leptonSFsequences.extend( [ ElectronRecoSFDefine(nlep, True, eras=[era]) for era in  run3eras for nlep in [2,3]])
 leptonSFsequences.extend( [ Define(f"leptonSFreco_weight_{nlep}l", "1", eras=[era], onData=False, onDataDriven=False) for era in  run2eras for nlep in [2,3]]) # reco-corrections are already included in the run 2 json
-leptonSFsequences.extend( [ Define("triggerSF_3l", "1")] + [ AddWeightUncertainty(f"CMS_TOP24012_trigger_eff_{era}", "1.01", eras=[era]) for era in run2eras+run3eras])
+leptonSFsequences.extend( [ Define("triggerSF_3l", "1")] + [ AddWeightUncertainty(f"CMS_TOP24012_trigger_eff_{era}", "1.02", eras=[era], onData=False, onDataDriven=False) for era in run2eras] + [ AddWeightUncertainty(f"CMS_TOP24012_trigger_eff_{era}", "1.01", eras=[era], onData=False, onDataDriven=False) for era in run3eras])
