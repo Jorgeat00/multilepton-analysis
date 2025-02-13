@@ -63,8 +63,8 @@ jet_common=[
 
 jet_selection=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 2.4) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx)) & (cleanByIndex(nJet,TauFO_jetIdx>=0,TauFO_jetIdx)) & (Jet_jetId > 0) & (Jet_analysisPUId > 0)")] + jet_common
 
-jet_selection_notau=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 2.4) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0)  & (Jet_analysisPUId > 0)")] + jet_common
-jet_selection_forward=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 5.0) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0)  & (Jet_analysisPUId > 0)",eras=run2eras),
+jet_selection_notau=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 2.4) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0) & ((abs(Jet_eta) <= 2.7) | ((abs(Jet_eta) > 2.7) & (abs(Jet_eta) <= 3.0) & (Jet_neHEF < 0.99)) | ((abs(Jet_eta) > 3.0) & (Jet_neEmEF < 0.4)))  & (Jet_analysisPUId > 0)")] + jet_common
+jet_selection_forward=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 5.0) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0) & ((abs(Jet_eta) <= 2.7) | ((abs(Jet_eta) > 2.7) & (abs(Jet_eta) <= 3.0) & (Jet_neHEF < 0.99)) | ((abs(Jet_eta) > 3.0) & (Jet_neEmEF < 0.4)))  & (Jet_analysisPUId > 0)",eras=run2eras),
                        Define("Jet_isSelected", "(Jet_pt > 20) & ( (abs(Jet_eta) < 2.5) )  &  (abs(Jet_eta) < 5.0) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0) & (Jet_analysisPUId > 0)",eras=run3eras)] \
                        + jet_common + [ Define("SelJet_isCentral", "(abs(SelJet_eta) < 2.4)")]
 
