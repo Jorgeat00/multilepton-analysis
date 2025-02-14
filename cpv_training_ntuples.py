@@ -2,6 +2,9 @@
 
 import CMGRDF
 
+import pathlib
+datadir = str(pathlib.Path(__file__).resolve().parent / "data")
+
 from CMGRDF import *
 from CMGRDF.collectionUtils import DefineMinMass, DefineSkimmedCollection, DefineP4
 
@@ -50,7 +53,7 @@ networks={
 }
 
 for network in networks:
-    ROOT.gInterpreter.Declare(f'OnnxDNNEvaluator {network.replace("-","m")}_eval("data/networks/{network}.onnx", true);')
+    ROOT.gInterpreter.Declare(f'OnnxDNNEvaluator {network.replace("-","m")}_eval("{datadir}/networks/{network}.onnx", true);')
                          
 inputVars=[x for x in dir(ROOT.cpvTraining) if x.startswith("_input")]
 

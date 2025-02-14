@@ -107,6 +107,6 @@ trigger_definition_sequence = []
 for key, trigger_dict in triggerGroups_dict.items():
     for era, path_list in trigger_dict.items():
         for path in path_list:
-            trigger_definition_sequence.append(DefineDefault( path, "0")) # dont do anything if they already exist
+            trigger_definition_sequence.append(DefineDefault( path, False)) # dont do anything if they already exist
 
-        trigger_definition_sequence.append( Define( key, "|".join( path_list ), eras=[era]))
+        trigger_definition_sequence.append( Define( key, " || ".join( path_list ), eras=[era]))

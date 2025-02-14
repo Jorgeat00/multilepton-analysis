@@ -1,26 +1,18 @@
 import argparse
 import CMGRDF
-from CMGRDF import *
-from CMGRDF.collectionUtils import DefineMinMass, DefineSkimmedCollection, DefineP4
 
-from CMGRDF.modifiers import Prepend 
+import pathlib
+datadir = str(pathlib.Path(__file__).resolve().parent / "data")
+
 from data.trigger import trigger_definition_sequence
-from utils.dataDriven import FlipRateDefine, FakeRateDefine
 from utils.leptonScaleFactors  import leptonSFsequences
 from utils.btagSF              import btagsf_sequences
 from utils.jmesequences        import jme_sequences, jme_sequences_after
-from data.datasets import data_3l as all_data_run2
-from data.datasets_run3 import data_3l as all_data_run3
-all_data = all_data_run2+all_data_run3
-
-import ROOT
-ROOT.EnableImplicitMT(16)
-import numpy as np
+from data.datasets import data_3l as all_data, run2eras, run3eras, eras, P
 
 from CMGRDF.stat import DatacardWriter
 
-from data.common_selections import lepton_selection, tau_selection,  jet_selection_forward
-
+from data.common_selections import lepton_selection, jet_selection_forward
 
 parser = argparse.ArgumentParser()
 parser.add_argument("outname", type=str,
@@ -61,8 +53,9 @@ runPlots=False
 testSignal=False
 runCards=True
 
-ROOT.gInterpreter.Declare(open( "functions.cc").read())
-ROOT.gInterpreter.Declare(open( "cpv/training_class_v2.cc").read())
+
+Declare("".join(open( "functions.cc")))
+Declare("".join(open("cpv/training_class_v2.cc")))
 
 
 networks=[
@@ -71,15 +64,17 @@ networks=[
 ]
 
 for network in networks:
-    ROOT.gInterpreter.Declare(f'OnnxDNNEvaluator {network["variable"]}_eval("data/networks/{network["name"]}.onnx", true);')
+    Declare(f'OnnxDNNEvaluator {network["variable"]}_eval("{datadir}/networks/{network["name"]}.onnx", true);')
 
-ROOT.gInterpreter.Declare('''int scoreBinning( ROOT::VecOps::RVec<float>& score, std::vector<double> binning){
+
+Declare('''int scoreBinning( ROOT::VecOps::RVec<float>& score, std::vector<double> binning){
    for (int i=0; i<binning.size(); ++i){
        if (score.at(0) < binning.at(i)) return i;
    }
    return binning.size();
 }''')
                           
+
 inputVars=[x for x in dir(ROOT.cpvTraining) if x.startswith("_input")]
 inputVarsBinning = {
     '_input_j1_btag':(3,-0.5,2.5),
@@ -116,7 +111,6 @@ inputVarsBinning = {
     '_input_zplus_pz': (10,-200,200),
 }
 
-print("add met filters") 
 baseline=[         AddWeight("prescaleFromSkim", "prescaleFromSkim", onData=True, onDataDriven=True),
                Cut("filters", "Flag_goodVertices && Flag_globalSuperTightHalo2016Filter && Flag_HBHENoiseFilter && Flag_HBHENoiseIsoFilter && Flag_EcalDeadCellTriggerPrimitiveFilter && Flag_BadPFMuonDzFilter && Flag_BadPFMuonFilter && Flag_ecalBadCalibFilter"),
                Cut("filters_data", "Flag_eeBadScFilter", onMC=False),
@@ -226,7 +220,6 @@ if not args.skipOffshell:
         Plot("lep2_pt"  , "LepFO_conePt[1]" , (10,15,200)),
         Plot("lep3_pt"  , "LepFO_conePt[2]" , (10,15,200)),
         Plot("nJet"     , "nJet25"          , (5,-0.5,4.5), moreY=2.0),
-        
         Plot("nBJetMedium25", "nBJetMedium25"       , (5,-0.5,4.5)),
         Plot("nBJetLoose25", "nBJetLoose25"       , (5,-0.5,4.5)),
     ]
@@ -268,6 +261,33 @@ if not args.skipCards:
     cardMaker.makeCards(results, MultiKey(name="ctZI_score",flow="SR_3l_ctZI"), cardName)
     cardMaker.makeCards(results, MultiKey(name="ctWI_score",flow="SR_3l_ctWI"), cardName)
 
+# if __name__ == "__main__":
+#     from CMGRDF.cmdline import processorFromCommandLineArgs
+#     import argparse
+#     parser = argparse.ArgumentParser()
+#     parser.add_argument("-s", "--seq", help="Run sequentially", action="store_true")
+#     parser.add_argument("-e", "--era", help="Era to run on", default="all", choices=eras+["all"])
+#     maker, args = processorFromCommandLineArgs(parser)
+#     erasToRun =eras if args.era == "all" else [args.era]
+#     plotdir = "plots_nov20"
+#     if args.era != "all": 
+#         plotdir += f"_{args.era}"
+#     if args.withSystematics:
+#         plotdir += "_syst"
+
+#     plots=[Plot(networks[0]['variable'], networks[0]['variable'] , networks[0]['binning'], logy=True, yMin=0.1, legend="off") ]
+#     maker.book(all_data  , lumi, cuts_3l_ctWI_region  , plots, eras=erasToRun)
+
+#     plots=[Plot(networks[1]['variable'], networks[1]['variable'] , networks[1]['binning'], logy=True, yMin=0.1, legend="off") ]
+#     maker.book(all_data  , lumi, cuts_3l_ctZI_region  , plots, eras=erasToRun)
+#     if args.seq: maker.runSourcesSequentially()
+#     results=maker.runPlots(mergeEras=True)
+#     PlotSetPrinter(topRightText="L = %(lumi).1f fb^{-1} (13 TeV)", showErrors=True, noStackSignals=True).printSet(results, f"{plotdir}/{{flow}}",  maxRatioRange=(0.5,1.5), showRatio=True)
+
+#     cardMaker = DatacardWriter(regularize=True, autoMCStats=True)
+#     cardMaker.makeCards(results, MultiKey(name=networks[0]['variable']), f"{plotdir}/{{flow}}")
+#     cardMaker.makeCards(results, MultiKey(name=networks[1]['variable']), f"{plotdir}/{{flow}}")
+# >>>>>>> giovanni/refactor_datasets
 
 
 

@@ -1,6 +1,9 @@
 import os
 import ROOT
+import pathlib
+datadir = str(pathlib.Path(__file__).resolve().parent.parent / "data")
 
+from CMGRDF.init import Declare
 from CMGRDF.flow import Define
 from CMGRDF.CorrectionlibFactory import CorrectionlibFactory
 from CMGRDF.cms.eras import run2eras, run3eras
@@ -30,7 +33,7 @@ class BTagSFFixedWPDefine( Define ):
                           onData=False, onDataDriven=False, **options)
 
         self._fname = f"/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/BTV/{era_mapping[self.era]}/btagging.json.gz"
-        self._fname_eff = f"data/btagging_eff_{self.era}.json.gz"
+        self._fname_eff = f"{datadir}/btagging_eff_{self.era}.json.gz"
         self.disc_json=disc_json
         self.doSyst=doSyst
         self._init=False
@@ -78,9 +81,9 @@ class BTagSFFixedWPDefine( Define ):
         }
         return numerator/denominator;
 }'''.replace( "<CORRID_EFF>", eff_corr).replace( "<CORRID_WP>", btag_wps).replace( "<CORRID_H>", btagSF_heavy).replace( "<CORRID_L>", btagSF_light).replace("<era>", self.era)
-        ROOT.gInterpreter.Declare(to_declare )
+        Declare(to_declare )
 
-        ROOT.gInterpreter.Declare( '''ROOT::RVecF btagSF_fixedWP_<era>_syst( const ROOT::RVec<int>& flavs, const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, ROOT::RVec<float>& disc, std::string syst, std::string syst_flavor){
+        Declare( '''ROOT::RVecF btagSF_fixedWP_<era>_syst( const ROOT::RVec<int>& flavs, const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, ROOT::RVec<float>& disc, std::string syst, std::string syst_flavor){
         ROOT::RVecF ret={1.,1.};
         ret[0]=btagSF_fixedWP_<era>( flavs, pts, etas, disc, "up"   + syst, syst_flavor);
         ret[1]=btagSF_fixedWP_<era>( flavs, pts, etas, disc, "down" + syst, syst_flavor);
@@ -93,15 +96,19 @@ class BTagSFFixedWPDefine( Define ):
         if not self._init:
             self.init()
         try:
+            src = rdf
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"central"').replace("<syst_flavor>", '""').replace("<era>", self.era))
+            rdf._from = src
             if self.doSyst and withUncertainties:
                 
                 for flavor,systs in [ ('heavy', ['_correlated',"_uncorrelated"]), ( 'light', [ ""])]:
                     for syst in systs:
                         variationName=syst+( "_%s"%self.era if "uncorrelated" in syst else "")
+                        src = rdf
                         rdf=rdf.Vary( self.name,
                                       self.expr.replace("<era>", f"{self.era}_syst").replace( "<syst_flavor>",f'"{flavor}"').replace("<syst>", f'"{syst}"'),
                                       variationTags=['up', 'down'], variationName=f"CMS_eff_b{variationName}_{flavor}")
+                        rdf._from = src
             return rdf
            
         
