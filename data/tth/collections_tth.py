@@ -162,6 +162,9 @@ def get_lepton_sequence( eras, seq, doSyst = False ):
         DefineP4("LepFO"),
         DefineP4("LepTight"),
 
+        DefineMinMass("minMllAFAS","LepFO"),
+        Define("Z_candidate_pair","bestPairByMass(allPairs(nLepFO), LepFO_p4, 91.2)"),
+        Define("mZ_FO", "(LepFO_p4[Z_candidate_pair.first]+LepFO_p4[Z_candidate_pair.second]).M()"),
     ]
     
     seq.extend( lepton_collections )

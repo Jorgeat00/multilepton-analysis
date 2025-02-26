@@ -10,6 +10,7 @@ import ROOT
 # CMGRDF SPECIFIC LIBRARIES
 from CMGRDF import Processor, Flow, AddWeight
 from CMGRDF.plots import Plot, PlotSetPrinter
+from copy import deepcopy
 
 
 def add_parsing_options():
@@ -22,7 +23,6 @@ def add_parsing_options():
     parser.add_argument('--dryrun', dest = "dryrun", default = False, action = "store_true", help = "Just prepare everything that don't book the run.")
 
     # Analysis dependent
-    parser.add_argument('--analysis', dest = "analysis", default = "cr3l", help = "Analysis to run.")
     parser.add_argument('--channel', dest = "channel", default = "inclusive", help = "Channel to run.")
     return parser.parse_args()
 
@@ -46,7 +46,6 @@ if __name__ == "__main__":
     outfolder = opts.outfolder
     ncores = opts.ncores
     run_unc = opts.run_unc
-    analysis = opts.analysis
     channel = opts.channel
     dryrun = opts.dryrun
     
@@ -96,27 +95,40 @@ if __name__ == "__main__":
     import data.tth.cuts_tth as tth_cuts 
     from data.tth.plots_tth import tth_plots
 
-    sequence.extend( tth_cuts.get_cuts_cr3l( eras ) )
+
     sequence.append( AddWeight("Weight", "*".join( weights ), onData=False) )
+    # Diverge sequences
+    sequence_cr3l = deepcopy( sequence )
+    sequence_sr3l = deepcopy( sequence )
+
+    sequence_cr3l.extend( tth_cuts.get_cuts_cr3l( eras ) )
+    sequence_sr3l.extend( tth_cuts.get_cuts_sr3l( eras ) )
+
+
+    bookers = [
+        ("cr3l", sequence_cr3l),
+        ("sr3l", sequence_sr3l)
+    ]
 
     """
     3. Book the processor: load plots, weight histograms and launch run.
     """
-    flow_name = f"{analysis}_{channel}_{year}"
-    analsys_flow = Flow(flow_name, sequence)
 
     if dryrun: 
         sys.exit( 0 )
 
     maker = Processor()
-    maker.book(
-        processes,
-        lumi, 
-        analsys_flow,
-        tth_plots,
-        eras = eras,
-        withUncertainties = run_unc
-    )
+    for bookname, booksequence in bookers:
+        analsys_flow = Flow(bookname, booksequence)
+        flow_name = f"{bookname}_{channel}"
+        maker.book(
+            processes,
+            lumi, 
+            analsys_flow,
+            tth_plots,
+            eras = eras,
+            withUncertainties = run_unc
+        )
 
     # This creates the plots
     results=maker.runPlots( mergeEras = True )
@@ -125,7 +137,7 @@ if __name__ == "__main__":
     PlotSetPrinter(
         topRightText="%(lumi).1f fb^{-1} (13.6 TeV)",
         showErrors=run_unc
-    ).printSet(results, outfolder + "/" + flow_name.replace("_", "/"),
+    ).printSet(results, outfolder + "/{flow}/" + f"{year}",
         maxRatioRange=(0.5, 1.5),
         showRatio=True
     )

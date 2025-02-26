@@ -293,7 +293,7 @@ list_of_processes = [
             "files" : [
                 ("TZQB/TZQB", "xsec", [ prompt_3l_selection ]),
             ],
-            "is_data" : False, "is_signal" : False,  "color" : tan
+            "is_data" : False, "is_signal" : False,  "color" : purple
         },              
         # ZZ
         { 
@@ -328,12 +328,13 @@ list_of_processes = [
             "files" : [ 
                 ("TTtoLNu2Q/TTtoLNu2Q", "xsec", [ ]),
                 ("WtoLNu_2Jets/WtoLNu_2Jets", "xsec", [ ]), 
-                ("TTto2L2Nu//TTto2L2Nu", "xsec", [ ])
+                ("TTto2L2Nu/TTto2L2Nu", "xsec", [ ])
             ],
             "is_data" : False, "is_signal" : True,  "color" : tan
         },
 
         # TOP prompt processes
+        # ttZ
         {
             "procName" : "ttZ",
             "files" : [
@@ -342,6 +343,8 @@ list_of_processes = [
             ],
             "is_data" : False, "is_signal" : False,  "color" : brown
         },
+    
+        ## ttW
         {
             "procName" : "ttW",
             "files" : [

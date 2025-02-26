@@ -1,10 +1,10 @@
 """ Interesting plots for the WZ analysis """
 from CMGRDF.plots import Plot
 
-plots_wz = [
+wz_plots = [
     
     # Event counts
-    Plot(
+ Plot(
         "tot_weight", 
         "1", 
         (1, 0.5, 1.5), 
@@ -12,7 +12,7 @@ plots_wz = [
     ),
     
     # Analysis channels
-    Plot(
+ Plot(
         "flavor3l", 
         "( abs( LepFO_pdgId[ lepZ.first ]) + abs(LepFO_pdgId[ lepZ.second ]) + abs(LepFO_pdgId[ lepW ])-33 )/2", 
         (4, -0.5, 3.5), 
@@ -21,24 +21,23 @@ plots_wz = [
         xBinLabels = ( "eee", "ee#mu", "e#mu#mu", "#mu#mu#mu")
     ),
     
-
     # Lepton variables
     # ---> Leading lepton from Z
-    Plot(
+ Plot(
         "lepZ1_pt", 
         f"LepFO_conePt[ lepZ.first ]", 
-        (20, 25, 200), 
+        (10, 20, 200), 
         xTitle = "#it{p}_{T} (l_{Z}^{1}) (GeV)", 
         legend = "TR", 
     ),
-    Plot(
+ Plot(
         "lepZ1_eta", 
         f"LepFO_eta[ lepZ.first ]", 
         (20, -2.5, 2.5), 
         xTitle = "#eta (l_{Z}^{1}) (GeV)", 
         legend = "TL", 
     ),
-    Plot(
+ Plot(
         "lepZ1_phi", 
         f"LepFO_phi[ lepZ.first ]", 
         (20, -3.14, 3.14), 
@@ -47,21 +46,21 @@ plots_wz = [
     ),
     
     # ---> Subleading lepton from Z
-    Plot(
+ Plot(
         "lepZ2_pt", 
         f"LepFO_conePt[ lepZ.second ]", 
-        (20, 25, 200), 
+        (10, 20, 140), 
         xTitle = "#it{p}_{T} (l_{Z}^{2}) (GeV)", 
         legend = "TL", 
     ),
-    Plot(
+ Plot(
         "lepZ2_eta", 
         f"LepFO_eta[ lepZ.second ]", 
         (20, -2.5, 2.5), 
         xTitle = "#eta (l_{Z}^{2}) (GeV)", 
         legend = "TL", 
     ),
-    Plot(
+ Plot(
         "lepZ2_phi", 
         f"LepFO_phi[ lepZ.second ]", 
         (20, -3.14, 3.14), 
@@ -71,21 +70,21 @@ plots_wz = [
     
     
     # ---> Lepton from W
-    Plot(
+ Plot(
         "lepW_pt", 
         f"LepFO_conePt[ lepW ]", 
-        (20, 25, 200), 
+        (10, 0, 160), 
         xTitle = "#it{p}_{T} (l_{W}) (GeV)", 
         legend = "TR", 
     ),
-    Plot(
+ Plot(
         "lepW_eta", 
         f"LepFO_eta[ lepW ]", 
         (20, -2.5, 2.5), 
         xTitle = "#eta (l_{W}) (GeV)", 
         legend = "TL", 
     ),
-    Plot(
+ Plot(
         "lepW_phi", 
         f"LepFO_phi[ lepW ]", 
         (20, -3.14, 3.14), 
