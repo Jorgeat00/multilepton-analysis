@@ -6,10 +6,13 @@ import os
 
 import argparse
 import ROOT 
+from copy import deepcopy 
+from datetime import datetime
 
 # CMGRDF SPECIFIC LIBRARIES
 from CMGRDF import Processor, Flow, AddWeight
 from CMGRDF.plots import Plot, PlotSetPrinter
+from utils.auxiliars import color_msg
 
 
 def add_parsing_options():
@@ -22,8 +25,8 @@ def add_parsing_options():
     parser.add_argument('--dryrun', dest = "dryrun", default = False, action = "store_true", help = "Just prepare everything that don't book the run.")
 
     # Analysis dependent
-    parser.add_argument('--analysis', dest = "analysis", default = "srwz", help = "Analysis to run.")
-    parser.add_argument('--channel', dest = "channel", default = "inclusive", help = "Channel to run.")
+    parser.add_argument('--channels', dest = "channels", default = ["inclusive"], action = "append", help = "Channels to plot.")
+    parser.add_argument('--blind', dest = "blind", default = False, action = "store_true", help = "Blind data or no")
     return parser.parse_args()
 
 def get_lumi_eras( year ):
@@ -46,9 +49,7 @@ if __name__ == "__main__":
     outfolder = opts.outfolder
     ncores = opts.ncores
     run_unc = opts.run_unc
-    analysis = opts.analysis
-    channel = opts.channel
-    dryrun = opts.dryrun
+    channels = opts.channels
     
     eras, lumi = get_lumi_eras( year )
 
@@ -60,7 +61,9 @@ if __name__ == "__main__":
     
     # Get the list of datasets
     from utils.auxiliars import color_msg
-    from data.wz.datasets_wz import get_cmgrdf_processes, list_of_processes, mcpath, datapath # Datasets
+    from data.wz.datasets_wz import list_of_processes, mcpath, datapath
+    from utils.dataset_utilities import get_cmgrdf_processes  # Datasets
+    
     processes = get_cmgrdf_processes( eras, list_of_processes, mcpath, datapath, run_unc )
     
     # Main sequence    
@@ -70,64 +73,91 @@ if __name__ == "__main__":
     """
     1. Define the sequence of collections and corrections to be loaded
     """
-    sequence = []; weights = ["puWeight"] # these lists are updated in each of the methods below.
-    wz_colls.get_common_sequence( eras, sequence, doSyst = run_unc ) 
-    wz_corrs.apply_jet_veto( eras, sequence, doSyst = run_unc ) 
-    wz_corrs.correct_jets( eras, sequence, doSyst = run_unc  ) 
+    main_sequence = []; weights = ["puWeight"] # these lists are updated in each of the methods below.
+    wz_colls.get_common_sequence( eras, main_sequence, doSyst = run_unc ) 
+    wz_corrs.apply_jet_veto( eras, main_sequence, doSyst = run_unc ) 
+    wz_corrs.correct_jets( eras, main_sequence, doSyst = run_unc  ) 
     
     # Leptons
-    wz_colls.get_lepton_sequence( eras, sequence, doSyst = run_unc )
-    wz_corrs.correct_leptons( eras = eras, seq = sequence, weights = weights, doSyst = run_unc, nlep = 3)
+    wz_colls.get_lepton_sequence( eras, main_sequence, doSyst = run_unc )
+    wz_corrs.correct_leptons( eras = eras, seq = main_sequence, weights = weights, doSyst = run_unc, nlep = 3)
  
     # Jets and b tags
-    wz_colls.get_jet_sequence( eras, sequence, doSyst = run_unc )
-    #wz_corrs.correct_btags( eras, sequence, weights, doSyst = run_unc )
+    wz_colls.get_jet_sequence( eras, main_sequence, doSyst = run_unc )
+    #wz_corrs.correct_btags( eras, main_sequence, weights, doSyst = run_unc )
 
+    # Finally add the weights
+    main_sequence.append( AddWeight("Weight", "*".join( weights ), onData=False) )
 
     """
-    2. Configure analysis specifics 
+    2. Configure each region of the analysis 
     """
     import data.wz.cuts_wz as wz_cuts 
-    from data.wz.plots_wz import wz_plots
+    import data.wz.plots_wz as wz_plots
 
-    #if analysis == "srwz":
-        # Main analysis
-    sequence.extend( wz_cuts.get_cuts_srwz( eras ) )
-    #else:
-    #    color_msg("Analysis {analysis} is not implemented!", "red")
-    #    sys.exit( 0 )
-
-    sequence.append( AddWeight("Weight", "*".join( weights ), onData=False) )
-
-    """
-    3. Book the processor: load plots, weight histograms and launch run.
-    """
-    flow_name = "srwz"#f"{analysis}_{channel}_{year}"
-    analsys_flow = Flow(flow_name, sequence)
-
-    if dryrun: 
-        sys.exit( 0 )
-
+    
+    bookers = [
+        { 
+            "region" : "srwz", 
+            "cuts": wz_cuts.get_cuts_wz, 
+            "plots" : wz_plots.srwz_plots
+        },
+        { 
+            "region": "crzz", 
+            "cuts": wz_cuts.get_cuts_wz, 
+            "plots" : wz_plots.crzz_plots
+        },
+        { 
+            "region": "crttz", 
+            "cuts": wz_cuts.get_cuts_wz, 
+            "plots" : wz_plots.crttz_plots
+        },
+        { 
+            "region": "crxgamma", 
+            "cuts": wz_cuts.get_cuts_wz, 
+            "plots" : wz_plots.crxgamma_plots
+        }
+    ]
+    
     maker = Processor()
-    maker.book(
-        processes,
-        lumi, 
-        analsys_flow,
-        wz_plots,
-        #list(wz_plots.values()),
-        eras = eras,
-        withUncertainties = run_unc
-    )
 
+    # Iterate over bookers
+    for booker in bookers:
+        
+        region = booker["region"]
+        cuts = booker["cuts"]
+        plots = booker["plots"]
+        
+        for channel in channels:
+            
+            color_msg( f"Booking channel {channel}", color = "green")
+            sequence_copy = deepcopy( main_sequence )
+
+            flow_name = f"{region}/{channel}"
+            
+            cuts_ch = cuts( region = region, eras = eras, channel = channel )
+            sequence_copy.extend( cuts_ch )
+            analysis_flow = Flow( flow_name, sequence_copy )  
+            maker.book(
+                processes,
+                lumi, 
+                analysis_flow,
+                list( plots.values() ),
+                eras = eras,
+                withUncertainties = run_unc
+            )
+        
+        
     # This creates the plots
-    results=maker.runPlots( mergeEras = True )#,  logPerformance=True, makeCutFlowReports = True, debug = True  )
-
+    results = maker.runPlots()# mergeEras = True )
 
     # This saves the plots in the `output folder`
     PlotSetPrinter(
         topRightText="%(lumi).1f fb^{-1} (13.6 TeV)",
         showErrors=run_unc
-    ).printSet(results, outfolder, # + "/" + flow_name.replace("_", "/"),
+    ).printSet(
+        results, 
+        outfolder + "/{flow}/{era}",
         maxRatioRange=(0.5, 1.5),
         showRatio=True
     )

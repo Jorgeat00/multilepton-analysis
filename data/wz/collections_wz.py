@@ -4,7 +4,7 @@ from CMGRDF.collectionUtils import DefineSkimmedCollection, DefineP4, DefineMinM
 from CMGRDF.cms.eras import run2eras, run3eras, suberas_perera
 
 from data.btagWPs import _btagWPs
-from utils.btagSF              import btagsf_sequences
+from utils.btagSF import btagsf_sequences
 
 
 # Used to write the string of a function to be evaluated at runtime
@@ -166,6 +166,7 @@ def get_lepton_sequence( eras, seq, doSyst = False ):
         Define("SFOS","pairsSFOS(LepFO_pdgId)"),
         Define("lepZ", "bestPairByMass(SFOS, LepFO_p4, 91.16)"),
         Define("lepW", "getUntagLep_WZ(LepFO_pdgId, lepZ.first, lepZ.second, 0)"),
+        Define("lep4", "getUntagLep_WZ(LepFO_pdgId, lepZ.first, lepZ.second, 1)"),
         
         Define("minMllSFOS_FO","minPairMass(SFOS, LepFO_p4)"),
     ]
