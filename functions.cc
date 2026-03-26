@@ -77,10 +77,10 @@ ROOT::RVec<bool> isLoose( const ROOT::RVec<float>& miniPFRelIso_all, const ROOT:
 }
 
 ROOT::RVec<bool> isLoose_run3( const ROOT::RVec<float>& miniPFRelIso_all, const ROOT::RVec<float>& sip3d,
-                               const ROOT::RVec<int>& pdgId, const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& mediumId,
+                               const ROOT::RVec<int>& pdgId, const ROOT::RVec<int>& lostHits, const ROOT::RVec<int>& looseId,
                                const ROOT::RVec<float>& etaSC )
 {
-  return (miniPFRelIso_all<0.4) & (sip3d < 8) & ( (abs(pdgId) != 11) || ((lostHits<=1) & ((abs(etaSC) < 1.4442) | (abs(etaSC) > 1.566)))) & ( (abs(pdgId) != 13) || (mediumId!=0));
+  return (miniPFRelIso_all<0.4) & (sip3d < 8) & ( (abs(pdgId) != 11) || ((lostHits<=1) & ((abs(etaSC) < 1.4442) | (abs(etaSC) > 1.566)))) & ( (abs(pdgId) != 13) || (looseId!=0));
 }
 
 
@@ -139,10 +139,10 @@ ROOT::RVec<bool> isTight( const ROOT::RVec<bool>& isFO, const ROOT::RVec<int>& p
 }
 
 ROOT::RVec<bool> isTight_run3( const ROOT::RVec<bool>& isFO, const ROOT::RVec<int>& pdgId,
-                               const ROOT::RVec<float>& mvaTTHUL, float mvaelwp, float mvamuwp){
+                               const ROOT::RVec<int>& mediumId, const ROOT::RVec<float>& mvaTTHUL, float mvaelwp, float mvamuwp){
   auto el_mask = (abs(pdgId) == 11 );
   auto mvacut = mvaelwp*el_mask + (!el_mask)*mvamuwp;
-  return (isFO)  & ( mvaTTHUL > mvacut );
+  return (isFO)  & ( mvaTTHUL > mvacut ) & (el_mask | mediumId);
 }
 
 

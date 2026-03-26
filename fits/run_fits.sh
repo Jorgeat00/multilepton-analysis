@@ -1,8 +1,11 @@
 # change directory - only argument is the directory with the cards
-pushd $1 
+pushd /afs/cern.ch/work/s/sesanche/private/CPV_code/combine/CMSSW_14_1_0_pre4/src
+cmsenv
+popd
+pushd $1
 
 # Combine cards 
-combineCards.py *.txt > combination.dat
+combineCards.py SR_*.txt > combination.dat
 python3 `git rev-parse --show-toplevel`/fits/postprocess_card.py combination.dat
 
 
@@ -61,5 +64,7 @@ combineTool.py wps_quad.root -M FitDiagnostics  -n asimov_quad_ctZI_1  -t -1 --s
 combineTool.py wps.root      -M MultiDimFit --algo grid -P ctWI -P ctZI -n lin_ctZI_ctWI  --setParameterRanges ctWI=-5,5:ctZI=-6,6 -t -1 --points 5000
 combineTool.py wps_quad.root -M MultiDimFit --algo grid -P ctWI -P ctZI -n quad_ctZI_ctWI --setParameterRanges ctWI=-5,5:ctZI=-6,6 -t -1 --points 5000
 
-python3 ../fits/plot_likelihood_2d.py higgsCombinelin_ctZI_ctWI.MultiDimFit.mH120.root plot_lin_ctZI_ctWI
-python3 ../fits/plot_likelihood_2d.py higgsCombinequad_ctZI_ctWI.MultiDimFit.mH120.root plot_quad_ctZI_ctWI
+python3 ../fits/plot_likelihood_2d.py higgsCombinelin_ctZI_ctWI.MultiDimFit.mH120.root plot_lin_ctZI_ctWI -6 2.5 -1 11 20
+python3 ../fits/plot_likelihood_2d.py higgsCombinequad_ctZI_ctWI.MultiDimFit.mH120.root plot_quad_ctZI_ctWI -4 4 -2 3 40
+
+popd 

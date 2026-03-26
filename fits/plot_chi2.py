@@ -36,7 +36,9 @@ for what in [ 'quad', 'lin']:
                 graph.SetMarkerStyle(r.kFullCircle)
                 graph.SetLineColor( colors[int(count/2)] )
                 graph.SetMarkerColor( colors[int(count/2)] )
-    
+            nsigtext = nsig if nsig else "_1sig"
+            print(np.array(points))
+            np.savetxt( f'{sys.argv[1]}/{what}_{op}{nsigtext}', np.array(points) )
             grfs.append(graph)
             count=count+1
             graph_names.append( f'{what} {op}') 
@@ -51,3 +53,4 @@ for name, gr in zip(graph_names, grfs):
 canv.SaveAs( "wilks_validity.pdf")
 canv.SaveAs( "wilks_validity.png") 
             
+outf.Close()

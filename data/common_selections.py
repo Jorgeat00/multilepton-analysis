@@ -28,9 +28,9 @@ lepton_selection = [
     Define(  "LepGood_ttH_idEmu_cuts_E3", "ttH_idEmu_cuts_E3( LepGood_pdgId, LepGood_hoe, LepGood_eta, LepGood_deltaEtaSC,LepGood_eInvMinusPInv,LepGood_sieie )", eras=run3eras),
     Define(  "LepGood_EEveto", "(abs(LepGood_pdgId) == 13) |  ((LepGood_eta + LepGood_deltaEtaSC) < 1.56) | (LepGood_seediEtaOriX > 45) | (LepGood_seediPhiOriY < 72)", eras=["2022EE"]),
     Define(  "LepGood_EEveto", "LepGood_pt>=0", eras=["2022"]), # true flag
-    Define(  "LepGood_isLoose", "LepGood_EEveto & (isLoose_run3( LepGood_miniPFRelIso_all, LepGood_sip3d, LepGood_pdgId, LepGood_lostHits, LepGood_mediumId, LepGood_eta+LepGood_deltaEtaSC))", eras=run3eras),
+    Define(  "LepGood_isLoose", "LepGood_EEveto & (isLoose_run3( LepGood_miniPFRelIso_all, LepGood_sip3d, LepGood_pdgId, LepGood_lostHits, LepGood_looseId, LepGood_eta+LepGood_deltaEtaSC))", eras=run3eras),
     Define(  "LepGood_isFO", "(LepGood_isLoose) & (isFO_run3( LepGood_conePt, LepGood_jetBTagDeepFlav, LepGood_pdgId, LepGood_ttH_idEmu_cuts_E3, LepGood_mvaTTH_run3, LepGood_pt, LepGood_jetRelIso, LepGood_sip3d, LepGood_mvaIso, bTagCut_loose, bTagCut_medium, LepGood_lostHits, LepGood_convVeto, mvaelwp, mvamuwp))", eras=run3eras),
-    Define(  "LepGood_isTight", "isTight_run3( LepGood_isFO, LepGood_pdgId, LepGood_mvaTTH_run3, mvaelwp, mvamuwp)", eras=run3eras),
+    Define(  "LepGood_isTight", "isTight_run3( LepGood_isFO, LepGood_pdgId, LepGood_mediumId, LepGood_mvaTTH_run3, mvaelwp, mvamuwp)", eras=run3eras),
     Define(  "Jet_analysisPUId", "(Jet_pt > -1)", eras=run3eras), # we use puppi in run3, no need for pu id
 
     # Common
@@ -63,8 +63,8 @@ jet_common=[
 
 jet_selection=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 2.4) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx)) & (cleanByIndex(nJet,TauFO_jetIdx>=0,TauFO_jetIdx)) & (Jet_jetId > 0) & (Jet_analysisPUId > 0)")] + jet_common
 
-jet_selection_notau=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 2.4) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0)  & (Jet_analysisPUId > 0)")] + jet_common
-jet_selection_forward=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 5.0) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0)  & (Jet_analysisPUId > 0)",eras=run2eras),
+jet_selection_notau=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 2.4) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0) & ((abs(Jet_eta) <= 2.7) | ((abs(Jet_eta) > 2.7) & (abs(Jet_eta) <= 3.0) & (Jet_neHEF < 0.99)) | ((abs(Jet_eta) > 3.0) & (Jet_neEmEF < 0.4)))  & (Jet_analysisPUId > 0)")] + jet_common
+jet_selection_forward=[Define("Jet_isSelected", "(Jet_pt > 20) &  (abs(Jet_eta) < 5.0) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0) & ((abs(Jet_eta) <= 2.7) | ((abs(Jet_eta) > 2.7) & (abs(Jet_eta) <= 3.0) & (Jet_neHEF < 0.99)) | ((abs(Jet_eta) > 3.0) & (Jet_neEmEF < 0.4)))  & (Jet_analysisPUId > 0)",eras=run2eras),
                        Define("Jet_isSelected", "(Jet_pt > 20) & ( (abs(Jet_eta) < 2.5) )  &  (abs(Jet_eta) < 5.0) & (cleanByIndex(nJet,LepFO_jetIdx>=0, LepFO_jetIdx))  & (Jet_jetId > 0) & (Jet_analysisPUId > 0)",eras=run3eras)] \
                        + jet_common + [ Define("SelJet_isCentral", "(abs(SelJet_eta) < 2.4)")]
 
