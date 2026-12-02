@@ -34,7 +34,7 @@ from CMGRDF import MCSample, DataSample, Data, Process
 # These two paths define where the MC and Data samples are read from.
 # This is analysis dependent
 
-# Use these paths if you run in fanae125, fanae126, fanae128 or the cluster:
+# Use these paths if you run on fanae125, fanae126, fanae128 or the cluster:
 mcpath = "/lustrefs/analysis/nanoAODv12/ttX-run3/tutorial/MC"
 datapath = "/lustrefs/analysis/nanoAODv12/ttX-run3/tutorial/data"
 

@@ -41,14 +41,12 @@ if __name__ == "__main__":
     opts, args = add_parsing_opts()
     
     #Here we import the datafiles:
-    from data.datasets import data, samples
+    from data.datasets_ttbar import data, samples
 
     #Takes the value defined in ncores and sets it::
     ROOT.EnableImplicitMT( opts.ncores )
     #Declare some functions from a .cc file that are used in common_selection for the object definition
-    ROOT.gInterpreter.Declare( open( "functions.cc").read() )
-
-    addData=True
+    ROOT.gInterpreter.Declare( open( "functions_ttbar.cc").read() )
 
     #If we want to enable ROOT verbosity, you can activate this flag:
     if opts.verbosity:
@@ -61,10 +59,10 @@ if __name__ == "__main__":
         "all_22": (["2022", "2022EE"], {'2022': 8.0, "2022EE": 26.7}),
         "2022": (["2022"], {'2022': 8.0}),
         "2022EE": (["2022EE"], {"2022EE": 26.7}),
-        "2023": (["2023"], {"2023": 17.8}),
-        "2023BPix": (["2023BPix"], {"2023BPix": 9.5}),
-        "all_23": (["2023", "2023BPix"], {"2023": 17.8, "2023BPix": 9.5}),
-        "all": (["2022", "2022EE", "2023", "2023BPix"], {'2022': 8.0, "2022EE": 26.7, "2023": 17.8, "2023BPix": 9.5})
+        "2023": (["2023"], {"2023": 18.06}),
+        "2023BPix": (["2023BPix"], {"2023BPix": 9.7}),
+        "all_23": (["2023", "2023BPix"], {"2023": 18.06, "2023BPix": 9.7}),
+        "all": (["2022", "2022EE", "2023", "2023BPix"], {'2022': 8.0, "2022EE": 26.7, "2023": 18.06, "2023BPix": 9.7})
     }
 
     #It reads the --year option and retrieves the values from the dictionary above :)
@@ -104,6 +102,6 @@ if __name__ == "__main__":
         )
         plotter.printSet(
             results, str(opts.outpath) + "/" + "{flow}" + "/" + str(opts.year), #outpath to save it
-            maxRatioRange=(0.2, 1.8), fixRatioRange=True,
+            maxRatioRange=(0.5, 1.5), fixRatioRange=True,
             showRatio=(opts.region not in (signal_regions))
         )
