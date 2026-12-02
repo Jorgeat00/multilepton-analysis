@@ -1,9 +1,6 @@
 import os
 import ROOT
-import pathlib
-datadir = str(pathlib.Path(__file__).resolve().parent.parent / "data")
 
-from CMGRDF.init import Declare
 from CMGRDF.flow import Define
 from CMGRDF.CorrectionlibFactory import CorrectionlibFactory
 from CMGRDF.cms.eras import run2eras
@@ -15,13 +12,13 @@ class FlipRateDefine( Define ):
                           onData=False, onDataDriven=True, **options)
         self.era=era
         self._init = False
-        self._fname = f"{datadir}/flip_rates.json"
+        self._fname = f"data/flip_rates.json"
         self._corrname = f"flipRate_{era}"
 
     def init( self ):
         flipCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True )[0]
 
-        Declare('''float flip_weight_<era>( const float pt1, const float eta1, const int pdgId1, const float pt2, const float eta2, const int pdgId2){
+        ROOT.gInterpreter.Declare('''float flip_weight_<era>( const float pt1, const float eta1, const int pdgId1, const float pt2, const float eta2, const int pdgId2){
         if ( pdgId1 * pdgId2 > 0) return 0.;
         float thept1 = TMath::Min(float(199.), pt1);
         float thept2 = TMath::Min(float(199.), pt2);
@@ -35,7 +32,7 @@ class FlipRateDefine( Define ):
 }'''.replace( "<era>", self.era).replace( "<CORRID>", flipCorrector))
         self._init=True
 
-    def _attach( self, rdf, withUncertainties):
+    def _attach( self, rdf):
         if not self._init:
             self.init()
         try:
@@ -47,7 +44,7 @@ class FlipRateDefine( Define ):
                                                             
 
 class FakeRateDefine( Define ):
-    def __init__(self, era, nlep, doSyst, fname=f"{datadir}/fake_rates.json", corrname=None, **options):
+    def __init__(self, era, nlep, doSyst, fname="data/fake_rates.json", corrname=None, **options):
         super().__init__( f"fake_rate_weight_{nlep}l",
                           f"fake_rate_weight_{nlep}l_{'2016APV_2016' if '2016' in era else '2022_2022EE' if '2022' in era else era}(" + ",".join( [f" LepFO_conePt[{i}], LepFO_eta[{i}], LepFO_pdgId[{i}], LepFO_isTight[{i}] " for i in range(nlep)] ) + ")",
                         onData=False, onDataDriven=True, onMC=True,
@@ -69,7 +66,7 @@ class FakeRateDefine( Define ):
         variations=[ 'norm', ['_up', '_down']] , [ 'be', ['_be1', '_be2']] , [ 'pt', ['_pt1', '_pt2']]
         if self.nlep == 2:
             # nominal 
-            Declare('''float fake_rate_weight_2l_<era>( float l1pt, float l1eta, int l1pdgId, bool l1pass,
+            ROOT.gInterpreter.Declare('''float fake_rate_weight_2l_<era>( float l1pt, float l1eta, int l1pdgId, bool l1pass,
                                                                           float l2pt, float l2eta, int l2pdgId, bool l2pass){
     if (l1pass && l2pass) return 0;
     float ret = -1.0;
@@ -86,7 +83,7 @@ class FakeRateDefine( Define ):
 
             # systematics
             for name, var in variations:
-                Declare('''ROOT::RVec<float> fake_rate_weight_2l_<era>_syst_<name>( float l1pt, float l1eta, int l1pdgId, bool l1pass,
+                ROOT.gInterpreter.Declare('''ROOT::RVec<float> fake_rate_weight_2l_<era>_syst_<name>( float l1pt, float l1eta, int l1pdgId, bool l1pass,
                                                                                                       float l2pt, float l2eta, int l2pdgId, bool l2pass, int abspdgid){ // abspdgid is the pdpgid to apply the uncertainties
 
     std::vector<std::string> variations= {<variations>};
@@ -113,7 +110,7 @@ class FakeRateDefine( Define ):
 
         elif self.nlep == 3:
             # nominal 
-            Declare('''float fake_rate_weight_3l_<era>( float l1pt, float l1eta, int l1pdgId, bool l1pass,
+            ROOT.gInterpreter.Declare('''float fake_rate_weight_3l_<era>( float l1pt, float l1eta, int l1pdgId, bool l1pass,
                                                                           float l2pt, float l2eta, int l2pdgId, bool l2pass,
                                                                           float l3pt, float l3eta, int l3pdgId, bool l3pass){
     if (l1pass && l2pass && l3pass) return 0;
@@ -135,7 +132,7 @@ class FakeRateDefine( Define ):
 
             # systematics
             for name, var in variations:
-                Declare('''ROOT::RVec<float> fake_rate_weight_3l_<era>_syst_<name>( float l1pt, float l1eta, int l1pdgId, bool l1pass,
+                ROOT.gInterpreter.Declare('''ROOT::RVec<float> fake_rate_weight_3l_<era>_syst_<name>( float l1pt, float l1eta, int l1pdgId, bool l1pass,
                                                                                                       float l2pt, float l2eta, int l2pdgId, bool l2pass,
                                                                                                       float l3pt, float l3eta, int l3pdgId, bool l3pass, int abspdgid){ // abspdgid is the pdpgid to apply the uncertainties
 
@@ -174,25 +171,16 @@ class FakeRateDefine( Define ):
 
         self._init=True
 
-    def _attach( self, rdf, withUncertainties):
+    def _attach( self, rdf):
         if not self._init:
             self.init()
         try:
-            src=rdf
             rdf= rdf.Define(self.name, self.expr)
-            rdf._from=src
-            if self.doSyst and withUncertainties:
+            if self.doSyst:
                 for lep in ['e', 'm'] :
-                    src=rdf
                     rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_norm(').replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_TOP24012_FR{lep}_norm')
-                    rdf._from=src
-                    src=rdf
                     rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_be(')  .replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_TOP24012_FR{lep}_be')
-                    src=rdf
-                    rdf._from=src
-                    src=rdf
                     rdf= rdf.Vary( self.name, self.expr.replace( '(', '_syst_pt(')  .replace(")", ", %d)"%(11 if lep == 'e' else 13)), variationTags=["up", "down"], variationName=f'CMS_TOP24012_FR{lep}_pt')
-                    rdf._from=src
             return rdf
 
         
@@ -221,7 +209,7 @@ class FakeRateDefineFromJindrich( Define ):
         fakeRateCorrectors = [ CorrectionlibFactory.loadCorrector( x, y, check=True )[0] for (x,y) in zip(self._fnames, self._corrnames)]
 
 
-        Declare('''float fake_rate_weight<suffix>( const ROOT::RVecF & lpt, const ROOT::RVecF & leta, const ROOT::RVecI & lpdgId, const ROOT::RVecB & lpass, int nlep){
+        ROOT.gInterpreter.Declare('''float fake_rate_weight<suffix>( const ROOT::RVecF & lpt, const ROOT::RVecF & leta, const ROOT::RVecI & lpdgId, const ROOT::RVecB & lpass, int nlep){
             
             float ret = -1.0; int nfail=0;
             for (int ilep=0; ilep<nlep;++ilep){
@@ -239,7 +227,7 @@ class FakeRateDefineFromJindrich( Define ):
 
         self._init=True
 
-    def _attach( self, rdf, withUncertainties):
+    def _attach( self, rdf):
         if not self._init:
             self.init()
         try:
