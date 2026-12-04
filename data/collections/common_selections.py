@@ -4,7 +4,7 @@
 from data.btagging.btagWPs import _btagWPs
 
 from CMGRDF.collectionUtils import DefineMinMass, DefineSkimmedCollection, DefineP4, Define
-from CMGRDF.cms.eras import lumiUncertainties, run3eras
+from CMGRDF.cms.eras import run3eras
 
 lepton_pre = [
     Define("LepGood_pt_uncorr", "LepGood_pt"),

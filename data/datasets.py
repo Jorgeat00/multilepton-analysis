@@ -86,7 +86,7 @@ def make_single_data_sample( fileName, input_source, input_eras, input_subera, i
     """
     sample = DataSample( 
         name = fileName,
-        samples = input_source,
+        source = input_source,
         eras = input_eras,
         subera = input_subera,
         suffix = input_suffix 

@@ -32,7 +32,7 @@ class muonIDSFDefine( Define ):
 
     def init( self ):
 
-        leptonCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True, access_method="at" )[0]
+        leptonCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True)[0]
 
         if not hasattr(ROOT, f'muonSF_{self.era}'): # we may load this several time, one for each nlep
             
@@ -49,25 +49,28 @@ class muonIDSFDefine( Define ):
 
             ROOT.gInterpreter.Declare('''ROOT::RVec<float> muonSF_<era>_syst( const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         ROOT::RVec<float> ret={1.,1.};
-        ret[0]=muonSF_<era>(pts,etas,pdgIds,nlep,"syst");
-        ret[1]=muonSF_<era>(pts,etas,pdgIds,nlep,"stat");
+        ret[0]=muonSF_<era>(pts,etas,pdgIds,nlep,"systup");
+        ret[1]=muonSF_<era>(pts,etas,pdgIds,nlep,"systdown");
         return ret;
 }
 '''.replace( "<era>", self.era)) 
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:
+            src = rdf
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"nominal"'))
-            if self.doSyst:
-                
+            rdf._from = src
+            if self.doSyst and withUncertainties:
+                src = rdf
                 rdf=rdf.Vary( 
                     self.name,
                     self.expr.replace("<syst>", '"nominal"').replace(f"muonSF_{self.era}", f"muonSF_{self.era}_syst"),
-                    variationTags=['up', 'down'], variationName=f"OVIEDO_TUTORIAL_mu"
+                    variationTags=['up', 'down'], variationName=f"CMS_eff_mu"
                 )
+                rdf._from = src
 
             return rdf
            
@@ -78,5 +81,11 @@ class muonIDSFDefine( Define ):
 
 muonSF_id_sfs = [ 
     muonIDSFDefine(2, True, eras=["2022"]), 
-    muonIDSFDefine(2, True, eras=["2022EE"]) 
+    muonIDSFDefine(2, True, eras=["2022EE"]),
+    muonIDSFDefine(2, True, eras=["2023"])
+]
+
+muonSF_id_sfs_tchannel = [ 
+    muonIDSFDefine(1, True, eras=["2022"]), 
+    muonIDSFDefine(1, True, eras=["2022EE"]) 
 ]

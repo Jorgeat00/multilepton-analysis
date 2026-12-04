@@ -32,7 +32,7 @@ class muonISOSFDefine( Define ):
 
     def init( self ):
 
-        leptonCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True, access_method="at" )[0]
+        leptonCorrector = CorrectionlibFactory.loadCorrector( self._fname, self._corrname, check=True)[0]
 
         if not hasattr(ROOT, f'muonSF_iso_{self.era}'): # we may load this several time, one for each nlep
             
@@ -49,25 +49,30 @@ class muonISOSFDefine( Define ):
 
             ROOT.gInterpreter.Declare('''ROOT::RVec<float> muonSF_iso_<era>_syst( const ROOT::RVec<float>& pts, const ROOT::RVec<float>& etas, const ROOT::RVec<int>& pdgIds, int nlep, std::string syst  ){
         ROOT::RVec<float> ret={1.,1.};
-        ret[0]=muonSF_iso_<era>(pts,etas,pdgIds,nlep,"syst");
-        ret[1]=muonSF_iso_<era>(pts,etas,pdgIds,nlep,"stat");
+        ret[0]=muonSF_iso_<era>(pts,etas,pdgIds,nlep,"systup");
+        ret[1]=muonSF_iso_<era>(pts,etas,pdgIds,nlep,"systdown");
         return ret;
 }
 '''.replace( "<era>", self.era)) 
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:
+            src = rdf
+            #print(self.name)
+            #print('muon corrections')
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"nominal"'))
+            rdf._from = src
             if self.doSyst:
-                
+                src = rdf
                 rdf=rdf.Vary( 
                     self.name,
                     self.expr.replace("<syst>", '"nominal"').replace(f"muonSF_iso_{self.era}", f"muonSF_iso_{self.era}_syst"),
-                    variationTags=['up', 'down'], variationName=f"OVIEDO_TUTORIAL_mu"
+                    variationTags=['up', 'down'], variationName=f"CMS_iso_mu"
                 )
+                rdf._from = src
 
             return rdf
            
@@ -77,5 +82,12 @@ class muonISOSFDefine( Define ):
 
 muonSF_iso_sfs = [ 
     muonISOSFDefine(2, True, eras=["2022"]), 
-    muonISOSFDefine(2, True, eras=["2022EE"]) 
+    muonISOSFDefine(2, True, eras=["2022EE"]),
+    muonISOSFDefine(2, True, eras=["2023"]),
+    muonISOSFDefine(2, True, eras=["2023BPix"]),  
+]
+
+muonSF_iso_sfs_tchannel = [ 
+    muonISOSFDefine(1, True, eras=["2022"]), 
+    muonISOSFDefine(1, True, eras=["2022EE"]) 
 ]

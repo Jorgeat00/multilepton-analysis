@@ -15,11 +15,15 @@ class ElectronRecoSFDefine( Define ):
         self.correctorNames = {
             "2022" : '"2022Re-recoBCD"',
             "2022EE" : '"2022Re-recoE+PromptFG"',
+            "2023" : '"2023PromptC"',
+            "2023BPix" : '"2023PromptD"',
         }
 
         super().__init__( 
             f"electronSFreco_weight_{nlep}l",
-            f"electronSF_reco_{self.era}( LepTight_pt, LepTight_eta, LepTight_pdgId, {nlep}, <syst>)",
+            #f"electronSF_reco_{self.era}( LepTight_pt, LepTight_eta, LepTight_pdgId, {nlep}, <syst>)",
+            #f"electronSF_reco_{self.era}( GoodLeptons_pt, GoodLeptons_eta, GoodLeptons_pdgId, {nlep}, <syst>)",
+            f"electronSF_reco_{self.era}( ElectronGood_pt, ElectronGood_eta, ElectronGood_pdgId, {nlep}, <syst>)",
             onData=False, 
             onDataDriven=False, 
             **options
@@ -61,18 +65,22 @@ class ElectronRecoSFDefine( Define ):
 '''.replace( "<era>", self.era)) 
         self._init=True
 
-    def _attach( self, rdf):
+    def _attach( self, rdf, withUncertainties):
         if not self._init:
             self.init()
         try:
+            src = rdf
             rdf=rdf.Define(self.name, self.expr.replace("<syst>", '"sf"'))
+            rdf._from = src
             if self.doSyst:
+                src = rdf
                 rdf=rdf.Vary( 
                     self.name,
                     self.expr.replace("<syst>", '""').replace(f"electronSF_reco_{self.era}", f"electronSF_reco_{self.era}_syst"),
                     variationTags=['up', 'down'], 
                     variationName=f"OVIEDO_TUTORIAL_el"
                 )
+                rdf._from = src
             return rdf
            
         
@@ -83,4 +91,9 @@ class ElectronRecoSFDefine( Define ):
 electronSF_reco_sfs = [ 
     ElectronRecoSFDefine(2, True, eras=["2022"]),
     ElectronRecoSFDefine(2, True, eras=["2022EE"])
+]
+
+electronSF_reco_sfs_tchannel = [ 
+    ElectronRecoSFDefine(1, True, eras=["2022"]),
+    ElectronRecoSFDefine(1, True, eras=["2022EE"])
 ]

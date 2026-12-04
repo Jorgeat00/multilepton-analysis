@@ -6,7 +6,7 @@ datadir = str(pathlib.Path(__file__).resolve().parent.parent / "data")
 from CMGRDF.init import Declare
 from CMGRDF.flow import Define
 from CMGRDF.CorrectionlibFactory import CorrectionlibFactory
-from CMGRDF.cms.eras import run2eras, run3eras
+from CMGRDF.cms.eras import run2eras, run3eras, POGeras_current
 
 era_mapping = {
     "2023"   :  "2023_Summer23",
@@ -34,7 +34,7 @@ class BTagSFFixedWPDefine( Define ):
                           f"btagSF_fixedWP_<era>( {jetCol}_hadronFlavour, {jetCol}_pt, {jetCol}_eta, {jetCol}_{disc}, <syst>, <syst_flavor> )",
                           onData=False, onDataDriven=False, **options)
 
-        self._fname = f"/cvmfs/cms.cern.ch/rsync/cms-nanoAOD/jsonpog-integration/POG/BTV/{era_mapping[self.era]}/btagging.json.gz"
+        self._fname = f"/cvmfs/cms-griddata.cern.ch/cat/metadata/BTV/{POGeras_current[self.era]}/btagging.json.gz"
         self._fname_eff = f"{datadir}/efficiencies/BTV/btagging_eff_{self.era}.json.gz"
         self.disc_json=disc_json
         self.doSyst=doSyst
